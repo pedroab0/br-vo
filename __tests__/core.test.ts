@@ -1,0 +1,108 @@
+/**
+ * @fileoverview Behavior shared by every document, exercised through CPF/CNPJ.
+ */
+import { CNPJ, CPF, DOCUMENT_BRAND, applyMask, defineDocument, normalize } from '../src'
+
+describe('Value Object', () => {
+  const cpf = CPF.create('529.982.247-25')
+
+  it('exposes normalized value, state and serialization', () => {
+    expect(cpf.value).toBe('52998224725')
+    expect(cpf.getValue()).toBe('52998224725')
+    expect(cpf.valid).toBe(true)
+    expect(cpf.isValid()).toBe(true)
+    expect(cpf.isEmpty()).toBe(false)
+    expect(String(cpf)).toBe('529.982.247-25')
+    expect(JSON.stringify({ cpf })).toBe('{"cpf":"52998224725"}')
+  })
+
+  it('is frozen and branded with its kind', () => {
+    expect(Object.isFrozen(cpf)).toBe(true)
+    expect(cpf[DOCUMENT_BRAND]).toBe('cpf')
+  })
+
+  it('compares by value and by kind', () => {
+    expect(cpf.equals(CPF.create('52998224725'))).toBe(true)
+    expect(cpf.equals(CPF.create('11144477735'))).toBe(false)
+    // A CNPJ with the same digits is never equal to a CPF, even through `any`.
+    const fake = { ...CNPJ.create('52998224725'), value: '52998224725' }
+    expect(cpf.equals(fake as any)).toBe(false)
+  })
+
+  it('keeps invalid input normalized but unformatted', () => {
+    const bad = CPF.create('123.456')
+    expect(bad.value).toBe('123456')
+    expect(bad.isValid()).toBe(false)
+    expect(bad.getFormatted()).toBe('')
+    expect(bad.toString()).toBe('')
+  })
+})
+
+describe('namespace', () => {
+  it('empty() and create("") are empty and invalid', () => {
+    for (const vo of [CPF.empty(), CPF.create('')]) {
+      expect(vo.isEmpty()).toBe(true)
+      expect(vo.isValid()).toBe(false)
+      expect(vo.getType()).toBe('invalid')
+    }
+  })
+
+  it('is() narrows by kind', () => {
+    expect(CPF.is(CPF.create('52998224725'))).toBe(true)
+    expect(CPF.is(CNPJ.create('11222333000181'))).toBe(false)
+    expect(CPF.is(null)).toBe(false)
+    expect(CPF.is('52998224725')).toBe(false)
+    expect(CPF.is({ value: '52998224725' })).toBe(false)
+  })
+
+  it('fromUnknown() reuses VOs and converts everything else', () => {
+    const vo = CPF.create('52998224725')
+    expect(CPF.fromUnknown(vo)).toBe(vo)
+    expect(CPF.fromUnknown('529.982.247-25').isValid()).toBe(true)
+    expect(CPF.fromUnknown(52998224725).isValid()).toBe(true)
+    expect(CPF.fromUnknown(null).isEmpty()).toBe(true)
+    expect(CPF.fromUnknown(undefined).isEmpty()).toBe(true)
+  })
+
+  it('format() masks complete values, truncates long ones, keeps short ones', () => {
+    expect(CPF.format('52998224725')).toBe('529.982.247-25')
+    expect(CPF.format('5299822472599')).toBe('529.982.247-25')
+    expect(CPF.format('5299')).toBe('5299')
+    expect(CPF.format('')).toBe('')
+  })
+
+  it('isFormatted() checks the mask only', () => {
+    expect(CPF.isFormatted('529.982.247-25')).toBe(true)
+    expect(CPF.isFormatted('111.111.111-11')).toBe(true)
+    expect(CPF.isFormatted('52998224725')).toBe(false)
+    expect(CPF.isFormatted('529.982.247')).toBe(false)
+    expect(CPF.isFormatted('')).toBe(false)
+  })
+
+  it('normalize() strips everything but letters and digits', () => {
+    expect(CPF.normalize('  529.982.247-25 ')).toBe('52998224725')
+    expect(normalize('12.abc.345/01de-35')).toBe('12ABC34501DE35')
+    expect(normalize('')).toBe('')
+  })
+})
+
+describe('defineDocument', () => {
+  it('builds a namespace from a spec', () => {
+    const TWO = defineDocument({
+      kind: 'two',
+      message: 'inválido',
+      length: 2,
+      mask: '#-#',
+      validate: (v) => (v === '42' ? 'answer' : null),
+    })
+    expect(TWO.create('4-2').getFormatted()).toBe('4-2')
+    expect(TWO.create('42').getType()).toBe('answer')
+    expect(TWO.isValid('43')).toBe(false)
+  })
+
+  it('applyMask() writes literals only between characters', () => {
+    expect(applyMask('##.##', '12')).toBe('12')
+    expect(applyMask('##.##', '123')).toBe('12.3')
+    expect(applyMask('##.##', '')).toBe('')
+  })
+})

@@ -1,0 +1,297 @@
+#!/usr/bin/env node
+/**
+ * @fileoverview shadcn-style CLI for br-vo.
+ * Commands: add, update, status, list. Copies selected modules of the Brazilian
+ * document Value Objects into the user's source tree and generates a matching `index.ts`.
+ * `run(argv, io)` is exported so the CLI can be tested in-process.
+ */
+const fs = require('fs')
+const path = require('path')
+const readline = require('readline')
+const { spawnSync } = require('child_process')
+const { MODULES } = require('./lib/manifest')
+const { detectLang, createTranslator } = require('./lib/messages')
+const core = require('./lib/core')
+
+const { CliError } = core
+const SOURCE_DIR = path.resolve(__dirname, '../src')
+const DEFAULT_DIR = 'src/domain/documents'
+const VERSION = require('../package.json').version
+
+const VALUE_FLAGS = ['--dir', '--lang']
+const BOOL_FLAGS = {
+  '--force': 'force',
+  '--yes': 'yes',
+  '-y': 'yes',
+  '--dry-run': 'dryRun',
+  '--diff': 'diff',
+  '--check': 'check',
+  '--quiet': 'quiet',
+  '-q': 'quiet',
+  '--help': 'help',
+  '-h': 'help',
+  '--version': 'version',
+  '-v': 'version',
+}
+
+function parseArgs(argv, t) {
+  const opts = { positional: [], dir: DEFAULT_DIR, lang: undefined }
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i]
+    if (BOOL_FLAGS[arg]) opts[BOOL_FLAGS[arg]] = true
+    else if (VALUE_FLAGS.includes(arg)) {
+      const value = argv[i + 1]
+      if (!value || value.startsWith('--')) {
+        throw new CliError(t(arg === '--dir' ? 'err.dirRequired' : 'err.langRequired'))
+      }
+      opts[arg.slice(2)] = value
+      i++
+    } else if (arg.startsWith('-')) throw new CliError(t('err.unknownOption', { name: arg }))
+    else opts.positional.push(arg)
+  }
+  return opts
+}
+
+/** Default I/O bound to the real process. */
+function defaultIO() {
+  const ask = (q) =>
+    new Promise((resolve) => {
+      const rl = readline.createInterface({ input: process.stdin, output: process.stdout })
+      rl.question(q, (a) => {
+        rl.close()
+        resolve(a)
+      })
+    })
+  return {
+    cwd: process.cwd(),
+    env: process.env,
+    isTTY: Boolean(process.stdin.isTTY && process.stdout.isTTY),
+    color: Boolean(process.stdout.isTTY) && !process.env.NO_COLOR,
+    log: (m) => console.log(m),
+    error: (m) => console.error(m),
+    ask,
+  }
+}
+
+/** Returns a unified diff (local -> package) or null when `diff` is unavailable. */
+function unifiedDiff(localFile, packageFile, label) {
+  const r = spawnSync(
+    'diff',
+    ['-u', '--label', `local/${label}`, '--label', `package/${label}`, localFile, packageFile],
+    { encoding: 'utf8' }
+  )
+  return r.error ? null : r.stdout
+}
+
+function createContext(opts, io) {
+  const t = createTranslator(detectLang(opts.lang, io.env))
+  const paint = (code) => (s) => (io.color ? `\x1b[${code}m${s}\x1b[0m` : s)
+  const c = { green: paint(32), yellow: paint(33), red: paint(31), dim: paint(2), bold: paint(1) }
+  const say = (m = '') => {
+    if (!opts.quiet) io.log(m)
+  }
+  return { t, c, say }
+}
+
+function printUsage(ctx) {
+  ctx.say(
+    ctx.t('usage', { modules: Object.keys(MODULES).join(', '), dir: DEFAULT_DIR })
+  )
+}
+
+function listModules({ t, c, say }) {
+  say(`\n${c.bold(t('list.header'))}\n`)
+  for (const [name, m] of Object.entries(MODULES)) {
+    const notes = []
+    if (m.requires.length) notes.push(t('list.requires', { deps: m.requires.join(', ') }))
+    if (m.optional) notes.push(t('list.optional'))
+    const suffix = notes.length ? c.dim(` (${notes.join('; ')})`) : ''
+    say(`  ${name.padEnd(8)} ${t(`mod.${name}`)}${suffix}`)
+  }
+  say()
+}
+
+/** Interactive picker used by `add` without arguments in a terminal. */
+async function selectModules({ t, say }, io) {
+  const names = Object.keys(MODULES)
+  say(`\n${t('select.header')}`)
+  names.forEach((n, i) => say(`  ${i + 1}) ${n.padEnd(8)} ${t(`mod.${n}`)}`))
+  const answer = await io.ask(`\n${t('select.prompt')}`)
+  const picked = answer
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((s) => (/^\d+$/.test(s) ? names[Number(s) - 1] || s : s))
+  if (!picked.length) throw new CliError(t('select.empty'))
+  return picked
+}
+
+/** Warns about missing npm packages, using the project's package manager. */
+function hintPackages(modules, ctx, io) {
+  const missing = [
+    ...new Set(modules.flatMap((m) => MODULES[m].npm)),
+  ].filter((pkg) => !core.isPackageInstalled(io.cwd, pkg))
+  if (missing.length) {
+    const cmd = `${core.detectPackageManager(io.cwd)} ${missing.join(' ')}`
+    ctx.say(`👉 ${ctx.t('npm.hint', { cmd })}`)
+  }
+}
+
+async function addModules(requested, opts, ctx, io, extra = {}) {
+  const { t, c, say } = ctx
+  const modules = core.resolveModules(requested, t)
+  const targetDir = path.resolve(io.cwd, opts.dir)
+  const dry = Boolean(opts.dryRun || opts.diff)
+  const force = Boolean(opts.force || extra.force)
+  const files = core.plan(modules, SOURCE_DIR, targetDir, t)
+  const tag = opts.diff ? t('tag.diff') : opts.dryRun ? t('tag.dry') : ''
+
+  say(`\n📦 ${tag}${t('adding', { modules: modules.join(', '), dir: targetDir })}\n`)
+
+  const modified = files.filter((f) => f.status === 'modified')
+  if (force && !dry && !opts.yes && modified.length && io.isTTY) {
+    say(`⚠️  ${t('confirm.header')}`)
+    modified.forEach((f) => say(`    ${f.rel}`))
+    const answer = await io.ask(`\n${t('confirm.prompt')}`)
+    if (!/^(y|yes|s|sim)$/i.test(answer.trim())) throw new CliError(t('aborted'))
+    say()
+  }
+
+  const counts = { written: 0, unchanged: 0, kept: 0 }
+  for (const f of files) {
+    if (f.status === 'unchanged') {
+      say(c.dim(`  = ${f.rel} ${t('file.unchanged')}`))
+      counts.unchanged++
+    } else if (f.status === 'modified' && !force) {
+      say(c.yellow(`  ~ ${f.rel} ${t('file.kept')}`))
+      counts.kept++
+      if (opts.diff) {
+        const d = unifiedDiff(f.dest, f.src, f.rel)
+        say(d === null ? `    ${t('diff.missing')}` : d.replace(/^/gm, '    '))
+      }
+    } else {
+      if (!dry) {
+        fs.mkdirSync(path.dirname(f.dest), { recursive: true })
+        fs.copyFileSync(f.src, f.dest)
+      }
+      const note = f.status === 'modified' ? ` ${t('file.overwritten')}` : ''
+      say(c.green(`  ${f.status === 'new' ? '✓' : '!'} ${f.rel}${note}`))
+      counts.written++
+    }
+  }
+
+  // Regenerate the barrel for everything installed (previous + new).
+  const indexPath = path.join(targetDir, 'index.ts')
+  const installed = dry
+    ? [...new Set([...core.installedModules(targetDir), ...modules])]
+    : core.installedModules(targetDir)
+  const existing = fs.existsSync(indexPath) ? fs.readFileSync(indexPath, 'utf8') : null
+  const regenerate =
+    existing === null || existing.startsWith(core.GENERATED_MARKER) || (force && !extra.keepIndex)
+  if (regenerate) {
+    if (!dry) {
+      fs.mkdirSync(targetDir, { recursive: true })
+      const importPath = core.deriveImportPath(io.cwd, targetDir)
+      fs.writeFileSync(indexPath, core.buildIndex(installed, importPath))
+    }
+    say(c.green(`  ✓ ${t('index.generated')}`))
+  } else {
+    say(c.yellow(`  ~ ${t('index.kept')}`))
+  }
+
+  const summary = t('summary.counts', counts)
+  const key = opts.diff ? 'summary.diff' : opts.dryRun ? 'summary.dry' : 'summary.done'
+  say(`\n${dry ? '🔎' : '🎉'} ${t(key, { summary })}`)
+  hintPackages(modules, ctx, io)
+  say()
+}
+
+/** Reports per-module state; returns true when installed files diverge. */
+function showStatus(opts, ctx, io) {
+  const { t, c, say } = ctx
+  const targetDir = path.resolve(io.cwd, opts.dir)
+  say(`\n${c.bold(t('status.header', { dir: targetDir }))}\n`)
+  let anyInstalled = false
+  let diverged = false
+  for (const name of Object.keys(MODULES)) {
+    const files = core.plan([name], SOURCE_DIR, targetDir, t)
+    const present = files.filter((f) => f.status !== 'new')
+    const state = !present.length ? 'none' : present.length === files.length ? 'installed' : 'partial'
+    const label = t(`status.${state}`)
+    say(`  ${name.padEnd(8)} ${state === 'installed' ? c.green(label) : state === 'none' ? c.dim(label) : c.yellow(label)}`)
+    if (state === 'none') continue
+    anyInstalled = true
+    for (const f of files) {
+      if (f.status === 'modified') say(c.yellow(`    ~ ${f.rel} (${t('status.modified')})`))
+      if (f.status === 'new') say(c.red(`    - ${f.rel} (${t('status.missing')})`))
+      if (f.status !== 'unchanged') diverged = true
+    }
+  }
+  say()
+  if (!anyInstalled) say(t('status.nothing'))
+  else say(diverged ? c.yellow(t('status.diverged')) : c.green(t('status.clean')))
+  say()
+  return diverged
+}
+
+/** Runs the CLI; resolves to the process exit code. */
+async function run(argv, io = defaultIO()) {
+  let ctx = createContext({}, io)
+  try {
+    const opts = parseArgs(argv, ctx.t)
+    ctx = createContext(opts, io)
+    const { t } = ctx
+    const [command, ...rest] = opts.positional
+
+    if (opts.version) {
+      ctx.say(t('version', { version: VERSION }))
+      return 0
+    }
+    if (opts.help || !command) {
+      printUsage(ctx)
+      return opts.help || !argv.length ? 0 : 1
+    }
+
+    switch (command) {
+      case 'list':
+        listModules(ctx)
+        return 0
+      case 'status': {
+        const diverged = showStatus(opts, ctx, io)
+        return opts.check && diverged ? 1 : 0
+      }
+      case 'update': {
+        const targetDir = path.resolve(io.cwd, opts.dir)
+        const requested = rest.length ? rest : core.installedModules(targetDir)
+        if (!requested.length) throw new CliError(t('update.none', { dir: targetDir }))
+        await addModules(requested, opts, ctx, io, { force: true, keepIndex: true })
+        return 0
+      }
+      case 'add': {
+        let requested = rest
+        if (!requested.length) {
+          if (!io.isTTY) {
+            printUsage(ctx)
+            return 1
+          }
+          requested = await selectModules(ctx, io)
+        }
+        await addModules(requested, opts, ctx, io)
+        return 0
+      }
+      default:
+        throw new CliError(t('err.unknownCommand', { name: command }))
+    }
+  } catch (error) {
+    const known = error instanceof CliError
+    const message = known ? error.message : ctx.t('err.unexpected', { message: error.message })
+    io.error(`\n❌ ${message}\n`)
+    return known ? error.code : 1
+  }
+}
+
+if (require.main === module) {
+  run(process.argv.slice(2)).then((code) => process.exit(code))
+}
+
+module.exports = { run, parseArgs, defaultIO, DEFAULT_DIR }
