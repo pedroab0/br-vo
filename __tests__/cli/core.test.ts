@@ -15,14 +15,13 @@ const { DOCUMENTS } = require('../../bin/lib/manifest')
 const t = createTranslator('en')
 
 describe('resolveModules', () => {
-  it('adds transitive dependencies in install order', () => {
-    expect(core.resolveModules(['zod'], t)).toEqual(['core', 'zod'])
-    expect(core.resolveModules(['cnh', 'cpf'], t)).toEqual(['core', 'cnh', 'cpf'])
+  it('splits documents and add-ons in canonical order', () => {
+    expect(core.resolveModules(['zod', 'cnh', 'cpf'], t)).toEqual({ documents: ['cpf', 'cnh'], addons: ['zod'] })
   })
 
-  it('"all" excludes optional modules; docs can be requested explicitly', () => {
-    expect(core.resolveModules(['all'], t)).toEqual(['core', ...DOCUMENTS, 'zod'])
-    expect(core.resolveModules(['all', 'docs'], t)).toContain('docs')
+  it('"all" is every document plus non-optional add-ons; docs can be requested explicitly', () => {
+    expect(core.resolveModules(['all'], t)).toEqual({ documents: DOCUMENTS, addons: ['zod'] })
+    expect(core.resolveModules(['all', 'docs'], t).addons).toEqual(['zod', 'docs'])
   })
 
   it('throws a CliError for unknown modules', () => {
@@ -30,25 +29,45 @@ describe('resolveModules', () => {
   })
 })
 
-describe('collectFiles', () => {
-  it('throws when the source is missing', () => {
-    expect(() => core.collectFiles(makeTmp(), 'missing', t)).toThrow(/Source not found/)
+describe('render', () => {
+  it('fills the placeholders in paths and contents', () => {
+    const files = core.render('cnh', [], t)
+    const rels = files.map((f: { rel: string }) => f.rel)
+    expect(rels).toContain('cnh/rules.ts')
+    expect(rels).toContain('cnh/factory/isValidCNH.ts')
+    expect(rels).not.toContain('cnh/schemas.ts')
+    expect(files.every((f: { content: string }) => !/__doc__|__DOC__/.test(f.content))).toBe(true)
+    expect(core.render('cnh', ['zod', 'docs'], t).map((f: { rel: string }) => f.rel)).toEqual(
+      expect.arrayContaining(['cnh/schemas.ts', 'cnh/AGENTS.md'])
+    )
+  })
+
+  it('copies the rules file verbatim', () => {
+    const rules = core.render('cpf', [], t).find((f: { rel: string }) => f.rel === 'cpf/rules.ts')
+    expect(rules.content).toBe(fs.readFileSync(path.join(core.RULES_DIR, 'cpf/rules.ts'), 'utf8'))
+  })
+
+  it('throws when the rules are missing', () => {
+    expect(() => core.render('missing', [], t)).toThrow(/Source not found/)
   })
 })
 
 describe('buildIndex', () => {
-  it('only references installed modules', () => {
-    const cpfOnly = core.buildIndex(['core', 'cpf'])
-    expect(cpfOnly).toContain('export * from "./core"')
-    expect(cpfOnly).toContain('export * from "./documents/cpf"')
-    expect(cpfOnly).not.toContain('./documents/cnpj')
-    expect(cpfOnly).not.toContain('./zod')
-    expect(core.buildIndex(['core', 'cnh', 'zod'])).toContain('export * from "./zod"')
+  it('only references installed documents and add-ons', () => {
+    const cpfOnly = core.buildIndex({ documents: ['cpf'], addons: [] })
+    expect(cpfOnly).toContain('export * from "./cpf"')
+    expect(cpfOnly).not.toContain('./cnpj')
+    expect(cpfOnly).not.toContain('TransformSchema')
+    expect(core.buildIndex({ documents: ['cnh'], addons: ['zod'] })).toContain(
+      'export { cnhTransformSchema } from "./cnh/schemas"'
+    )
     expect(cpfOnly.startsWith(core.GENERATED_MARKER)).toBe(true)
   })
 
   it('embeds the import path in the example', () => {
-    expect(core.buildIndex(['core', 'cnh'], '@/domain/documents')).toContain('import { CNH } from "@/domain/documents"')
+    expect(core.buildIndex({ documents: ['cnh'], addons: [] }, '@/domain/documents')).toContain(
+      'import { CNH } from "@/domain/documents"'
+    )
   })
 })
 

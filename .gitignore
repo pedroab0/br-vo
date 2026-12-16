@@ -10,3 +10,4 @@ dist/
 build/
 .specs/
 .vercel
+__generated__/

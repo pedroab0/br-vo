@@ -1,0 +1,19 @@
+/**
+ * @fileoverview TITULO namespace, built by the generic factory from ./rules.
+ * @module br-vo/titulo
+ */
+import { defineDocument, type DocumentVO } from '../../core'
+import { TITULO_ALPHANUMERIC, TITULO_LENGTH, TITULO_MASK, TITULO_MESSAGE, validateTITULO, type TITULOType } from './rules'
+
+export { TITULO_TYPES, type TITULOType } from './rules'
+
+export const TITULO = defineDocument({
+  kind: 'titulo',
+  message: TITULO_MESSAGE,
+  length: TITULO_LENGTH,
+  mask: TITULO_MASK,
+  alphanumeric: TITULO_ALPHANUMERIC,
+  validate: validateTITULO,
+})
+
+export type TITULOValueObject = DocumentVO<'titulo', Exclude<TITULOType, 'invalid'>>

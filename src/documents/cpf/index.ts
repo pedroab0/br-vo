@@ -1,0 +1,19 @@
+/**
+ * @fileoverview CPF namespace, built by the generic factory from ./rules.
+ * @module br-vo/cpf
+ */
+import { defineDocument, type DocumentVO } from '../../core'
+import { CPF_ALPHANUMERIC, CPF_LENGTH, CPF_MASK, CPF_MESSAGE, validateCPF, type CPFType } from './rules'
+
+export { CPF_TYPES, type CPFType } from './rules'
+
+export const CPF = defineDocument({
+  kind: 'cpf',
+  message: CPF_MESSAGE,
+  length: CPF_LENGTH,
+  mask: CPF_MASK,
+  alphanumeric: CPF_ALPHANUMERIC,
+  validate: validateCPF,
+})
+
+export type CPFValueObject = DocumentVO<'cpf', Exclude<CPFType, 'invalid'>>

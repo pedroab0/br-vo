@@ -1,0 +1,37 @@
+/**
+ * @fileoverview CEP rules: length, mask and format types.
+ * The CEP has no check digit: validation is structural and does not prove the
+ * CEP exists. This is the only CEP-specific file; the rest of the Value Object
+ * is the same for every document.
+ *
+ * @module br-vo/cep/rules
+ */
+
+/** Length of the normalized value (no mask). */
+export const CEP_LENGTH = 8
+
+/** Display mask: '#' is one character, anything else is a literal. */
+export const CEP_MASK = '#####-###'
+
+/** When false, maskInput drops letters while the user types. */
+export const CEP_ALPHANUMERIC = false
+
+/** Default validation message (Zod schema). */
+export const CEP_MESSAGE = 'CEP inválido'
+
+export const CEP_TYPES = {
+  NUMERIC: 'numeric',
+  INVALID: 'invalid',
+} as const
+
+export type CEPType = (typeof CEP_TYPES)[keyof typeof CEP_TYPES]
+
+/**
+ * Validates a normalized CEP: 8 digits, not all zeros.
+ *
+ * @example
+ * validateCEP('01310100') // 'numeric'
+ */
+export function validateCEP(value: string): CEPType {
+  return /^\d{8}$/.test(value) && value !== '00000000' ? CEP_TYPES.NUMERIC : CEP_TYPES.INVALID
+}

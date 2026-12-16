@@ -1,0 +1,26 @@
+# __DOC__ Value Object Usage Guidelines
+
+This directory contains the immutable, branded __DOC__ Value Object. Document-specific rules (length, mask, format types, check digit) live in `rules.ts`; every other file follows the same structure for all documents.
+
+## 1. Creation
+Always create __DOC__ Value Objects through the factory functions. Never build plain objects or use classes.
+- `__DOC__.create(raw)`: normalizes and validates.
+- `__DOC__.fromUnknown(value)`: deserializes strings, numbers, null or an existing Value Object.
+- `__DOC__.empty()`: empty, invalid state (e.g. default form values).
+
+## 2. API
+- `__doc__.value` / `__doc__.getValue()`: normalized value, no mask.
+- `__doc__.type` / `__doc__.getType()`: one of `__DOC___TYPES` (`'invalid'` when invalid).
+- `__doc__.valid` / `__doc__.isValid()`, `__doc__.isEmpty()`.
+- `__doc__.getFormatted()` / `__doc__.toString()`: masked value, `''` when invalid.
+- `__doc__.toJSON()`: raw value.
+- `__doc__.equals(other)`: value equality. Always use it instead of `===`.
+
+## 3. String utilities (no Value Object created)
+`__DOC__.isValid(raw)`, `__DOC__.format(raw)`, `__DOC__.isFormatted(raw)`, `__DOC__.maskInput(raw)` (progressive mask for inputs), `__DOC__.normalize(raw)`.
+
+## 4. Zod
+`__doc__TransformSchema(message?, notRequired?)` from `./schemas` validates and transforms into the Value Object. With `notRequired: true`, empty, null and undefined become `__DOC__.empty()`.
+
+## 5. Changing the rules
+Edit only `rules.ts` to change the length, mask, accepted characters or check digit. `npx br-vo status` shows which files differ from the package.

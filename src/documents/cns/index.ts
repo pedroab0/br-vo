@@ -1,0 +1,19 @@
+/**
+ * @fileoverview CNS namespace, built by the generic factory from ./rules.
+ * @module br-vo/cns
+ */
+import { defineDocument, type DocumentVO } from '../../core'
+import { CNS_ALPHANUMERIC, CNS_LENGTH, CNS_MASK, CNS_MESSAGE, validateCNS, type CNSType } from './rules'
+
+export { CNS_TYPES, type CNSType } from './rules'
+
+export const CNS = defineDocument({
+  kind: 'cns',
+  message: CNS_MESSAGE,
+  length: CNS_LENGTH,
+  mask: CNS_MASK,
+  alphanumeric: CNS_ALPHANUMERIC,
+  validate: validateCNS,
+})
+
+export type CNSValueObject = DocumentVO<'cns', Exclude<CNSType, 'invalid'>>

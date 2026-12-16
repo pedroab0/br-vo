@@ -1,32 +1,29 @@
 /**
  * @fileoverview Module manifest for the br-vo CLI.
- * Declares which source files (relative to `src/`) belong to each installable
- * module, their inter-module dependencies and required npm packages.
- * A test guarantees that this manifest covers every file in `src/`.
+ * A document module generates `<dir>/<doc>/` from templates/document plus the
+ * document's own src/documents/<doc>/rules.ts. Add-ons add files to every
+ * installed document. Tests keep this list in sync with src/documents.
  */
 
+/** One module per document; each needs src/documents/<name>/rules.ts. */
+const DOCUMENTS = ['cpf', 'cnpj', 'cnh', 'renavam', 'pis', 'titulo', 'cns', 'cep', 'placa']
+
 /**
- * @typedef {Object} ModuleDef
- * @property {string[]} files Paths relative to `src/` (files or directories).
- * @property {string[]} requires Other modules that must be installed with it.
- * @property {string[]} npm npm packages the module needs at runtime.
+ * @typedef {Object} AddonDef
+ * @property {string[]} files Template files (relative to templates/document) only written with the add-on.
+ * @property {string[]} npm npm packages the add-on needs at runtime.
  * @property {boolean} [optional] When true, `all` does not include it.
  */
 
-/** One module per document, each in `src/documents/<name>.ts`. */
-const DOCUMENTS = ['cpf', 'cnpj', 'cnh', 'renavam', 'pis', 'titulo', 'cns', 'cep', 'placa']
-
-/** @type {Record<string, ModuleDef>} */
-const MODULES = {
-  core: { files: ['core'], requires: [], npm: [] },
-  ...Object.fromEntries(
-    DOCUMENTS.map((name) => [name, { files: [`documents/${name}.ts`], requires: ['core'], npm: [] }])
-  ),
-  zod: { files: ['zod.ts'], requires: ['core'], npm: ['zod'] },
-  docs: { files: ['AGENTS.md'], requires: [], npm: [], optional: true },
+/** @type {Record<string, AddonDef>} */
+const ADDONS = {
+  zod: { files: ['schemas.ts'], npm: ['zod'] },
+  docs: { files: ['AGENTS.md'], npm: [], optional: true },
 }
 
-/** Files that are intentionally not installable (barrel is generated). */
-const GENERATED_FILES = ['index.ts']
+const MODULES = [...DOCUMENTS, ...Object.keys(ADDONS)]
 
-module.exports = { MODULES, DOCUMENTS, GENERATED_FILES }
+/** Template file that is replaced by the document's rules.ts. */
+const RULES_FILE = 'rules.ts'
+
+module.exports = { DOCUMENTS, ADDONS, MODULES, RULES_FILE }

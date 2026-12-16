@@ -93,7 +93,7 @@ describe('defineDocument', () => {
       message: 'inválido',
       length: 2,
       mask: '#-#',
-      validate: (v) => (v === '42' ? 'answer' : null),
+      validate: (v) => (v === '42' ? 'answer' : 'invalid'),
     })
     expect(TWO.create('4-2').getFormatted()).toBe('4-2')
     expect(TWO.create('42').getType()).toBe('answer')

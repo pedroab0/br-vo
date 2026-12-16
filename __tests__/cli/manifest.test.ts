@@ -1,43 +1,28 @@
 /**
- * @fileoverview Guards that the CLI manifest stays in sync with the real files in src/.
+ * @fileoverview Guards that the CLI manifest stays in sync with src/documents and templates/.
  */
 import fs from 'fs'
 import path from 'path'
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-const { MODULES, GENERATED_FILES } = require('../../bin/lib/manifest')
-
-const SOURCE = path.resolve(__dirname, '../../src')
-
-function walk(rel = ''): string[] {
-  const abs = path.join(SOURCE, rel)
-  return fs.readdirSync(abs).flatMap((name) => {
-    if (name === '.DS_Store') return []
-    const child = path.join(rel, name)
-    return fs.statSync(path.join(SOURCE, child)).isDirectory() ? walk(child) : [child]
-  })
-}
-
-function expand(entry: string): string[] {
-  return fs.statSync(path.join(SOURCE, entry)).isDirectory() ? walk(entry) : [entry]
-}
+const { DOCUMENTS, ADDONS, RULES_FILE } = require('../../bin/lib/manifest')
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const core = require('../../bin/lib/core')
 
 describe('CLI manifest', () => {
-  it('references only paths that exist', () => {
-    for (const mod of Object.values<{ files: string[] }>(MODULES)) {
-      for (const f of mod.files) expect(fs.existsSync(path.join(SOURCE, f))).toBe(true)
+  it('lists exactly the folders in src/documents, each with rules.ts', () => {
+    const folders = fs.readdirSync(core.RULES_DIR).filter((f: string) => f !== '.DS_Store')
+    expect([...folders].sort()).toEqual([...DOCUMENTS].sort())
+    for (const doc of DOCUMENTS) expect(fs.existsSync(path.join(core.RULES_DIR, doc, RULES_FILE))).toBe(true)
+  })
+
+  it('only references add-on files that exist in the templates', () => {
+    for (const addon of Object.values<{ files: string[] }>(ADDONS)) {
+      for (const f of addon.files) expect(fs.existsSync(path.join(core.TEMPLATE_DIR, f))).toBe(true)
     }
   })
 
-  it('covers every file in src/ exactly once (except generated files)', () => {
-    const claimed = (Object.values(MODULES) as { files: string[] }[]).flatMap((m) => m.files.flatMap(expand))
-    const actual = walk().filter((f) => !GENERATED_FILES.includes(f))
-    expect([...claimed].sort()).toEqual([...actual].sort())
-  })
-
-  it('only requires modules that exist', () => {
-    for (const mod of Object.values<{ requires: string[] }>(MODULES)) {
-      for (const dep of mod.requires) expect(MODULES[dep]).toBeDefined()
-    }
+  it('has a template fixture for the rules file', () => {
+    expect(fs.existsSync(path.join(core.TEMPLATE_DIR, RULES_FILE))).toBe(true)
   })
 })

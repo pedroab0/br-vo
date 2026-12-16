@@ -5,6 +5,7 @@
  */
 import { z } from 'zod'
 import type { Document } from './core'
+import { CEP, CNH, CNPJ, CNS, CPF, PIS, PLACA, RENAVAM, TITULO } from './index'
 
 /**
  * @param doc - Any document namespace (CPF, CNPJ, CNH...)
@@ -34,3 +35,18 @@ export function transformSchema<K extends string, T extends string>(
     .refine((val) => doc.isValid(val), { message })
     .transform((val) => doc.create(val))
 }
+
+/*
+ * One schema per document, with the same names as the code copied by `npx br-vo add <doc> zod`.
+ * Same parameters as transformSchema, without the document.
+ */
+type Options = [message?: string, notRequired?: boolean]
+export const cpfTransformSchema = (...args: Options) => transformSchema(CPF, ...args)
+export const cnpjTransformSchema = (...args: Options) => transformSchema(CNPJ, ...args)
+export const cnhTransformSchema = (...args: Options) => transformSchema(CNH, ...args)
+export const renavamTransformSchema = (...args: Options) => transformSchema(RENAVAM, ...args)
+export const pisTransformSchema = (...args: Options) => transformSchema(PIS, ...args)
+export const tituloTransformSchema = (...args: Options) => transformSchema(TITULO, ...args)
+export const cnsTransformSchema = (...args: Options) => transformSchema(CNS, ...args)
+export const cepTransformSchema = (...args: Options) => transformSchema(CEP, ...args)
+export const placaTransformSchema = (...args: Options) => transformSchema(PLACA, ...args)

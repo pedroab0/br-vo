@@ -6,15 +6,15 @@
  * `run(argv, io)` is exported so the CLI can be tested in-process.
  */
 const fs = require('fs')
+const os = require('os')
 const path = require('path')
 const readline = require('readline')
 const { spawnSync } = require('child_process')
-const { MODULES } = require('./lib/manifest')
+const { DOCUMENTS, ADDONS, MODULES } = require('./lib/manifest')
 const { detectLang, createTranslator } = require('./lib/messages')
 const core = require('./lib/core')
 
 const { CliError } = core
-const SOURCE_DIR = path.resolve(__dirname, '../src')
 const DEFAULT_DIR = 'src/domain/documents'
 const VERSION = require('../package.json').version
 
@@ -74,14 +74,23 @@ function defaultIO() {
 }
 
 /** Returns a unified diff (local -> package) or null when `diff` is unavailable. */
-function unifiedDiff(localFile, packageFile, label) {
-  const r = spawnSync(
-    'diff',
-    ['-u', '--label', `local/${label}`, '--label', `package/${label}`, localFile, packageFile],
-    { encoding: 'utf8' }
-  )
-  return r.error ? null : r.stdout
+function unifiedDiff(localFile, packageContent, label) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'br-vo-'))
+  const packageFile = path.join(tmp, 'package')
+  fs.writeFileSync(packageFile, packageContent)
+  try {
+    const r = spawnSync(
+      'diff',
+      ['-u', '--label', `local/${label}`, '--label', `package/${label}`, localFile, packageFile],
+      { encoding: 'utf8' }
+    )
+    return r.error ? null : r.stdout
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true })
+  }
 }
+
+const union = (order, ...lists) => order.filter((name) => lists.some((l) => l.includes(name)))
 
 function createContext(opts, io) {
   const t = createTranslator(detectLang(opts.lang, io.env))
@@ -94,18 +103,15 @@ function createContext(opts, io) {
 }
 
 function printUsage(ctx) {
-  ctx.say(
-    ctx.t('usage', { modules: Object.keys(MODULES).join(', '), dir: DEFAULT_DIR })
-  )
+  ctx.say(ctx.t('usage', { documents: DOCUMENTS.join(', '), addons: Object.keys(ADDONS).join(', '), dir: DEFAULT_DIR }))
 }
 
 function listModules({ t, c, say }) {
-  say(`\n${c.bold(t('list.header'))}\n`)
-  for (const [name, m] of Object.entries(MODULES)) {
-    const notes = []
-    if (m.requires.length) notes.push(t('list.requires', { deps: m.requires.join(', ') }))
-    if (m.optional) notes.push(t('list.optional'))
-    const suffix = notes.length ? c.dim(` (${notes.join('; ')})`) : ''
+  say(`\n${c.bold(t('list.documents'))}\n`)
+  DOCUMENTS.forEach((name) => say(`  ${name.padEnd(8)} ${t(`mod.${name}`)}`))
+  say(`\n${c.bold(t('list.addons'))}\n`)
+  for (const [name, addon] of Object.entries(ADDONS)) {
+    const suffix = addon.optional ? c.dim(` (${t('list.optional')})`) : ''
     say(`  ${name.padEnd(8)} ${t(`mod.${name}`)}${suffix}`)
   }
   say()
@@ -113,7 +119,7 @@ function listModules({ t, c, say }) {
 
 /** Interactive picker used by `add` without arguments in a terminal. */
 async function selectModules({ t, say }, io) {
-  const names = Object.keys(MODULES)
+  const names = MODULES
   say(`\n${t('select.header')}`)
   names.forEach((n, i) => say(`  ${i + 1}) ${n.padEnd(8)} ${t(`mod.${n}`)}`))
   const answer = await io.ask(`\n${t('select.prompt')}`)
@@ -127,24 +133,33 @@ async function selectModules({ t, say }, io) {
 }
 
 /** Warns about missing npm packages, using the project's package manager. */
-function hintPackages(modules, ctx, io) {
-  const missing = [
-    ...new Set(modules.flatMap((m) => MODULES[m].npm)),
-  ].filter((pkg) => !core.isPackageInstalled(io.cwd, pkg))
+function hintPackages(addons, ctx, io) {
+  const missing = [...new Set(addons.flatMap((a) => ADDONS[a].npm))].filter(
+    (pkg) => !core.isPackageInstalled(io.cwd, pkg)
+  )
   if (missing.length) {
     const cmd = `${core.detectPackageManager(io.cwd)} ${missing.join(' ')}`
     ctx.say(`👉 ${ctx.t('npm.hint', { cmd })}`)
   }
 }
 
+/**
+ * Generates the requested documents. Add-ons apply to every document written;
+ * add-ons already installed are kept. Without documents, re-generates the installed ones.
+ */
 async function addModules(requested, opts, ctx, io, extra = {}) {
   const { t, c, say } = ctx
-  const modules = core.resolveModules(requested, t)
   const targetDir = path.resolve(io.cwd, opts.dir)
+  const selected = core.resolveModules(requested, t)
+  const current = core.installedModules(targetDir)
+  const documents = selected.documents.length ? selected.documents : current.documents
+  if (!documents.length) throw new CliError(t('err.noDocument'))
+  const addons = union(Object.keys(ADDONS), current.addons, selected.addons)
   const dry = Boolean(opts.dryRun || opts.diff)
   const force = Boolean(opts.force || extra.force)
-  const files = core.plan(modules, SOURCE_DIR, targetDir, t)
+  const files = core.plan(documents, addons, targetDir, t)
   const tag = opts.diff ? t('tag.diff') : opts.dryRun ? t('tag.dry') : ''
+  const modules = [...documents, ...addons]
 
   say(`\n📦 ${tag}${t('adding', { modules: modules.join(', '), dir: targetDir })}\n`)
 
@@ -166,13 +181,13 @@ async function addModules(requested, opts, ctx, io, extra = {}) {
       say(c.yellow(`  ~ ${f.rel} ${t('file.kept')}`))
       counts.kept++
       if (opts.diff) {
-        const d = unifiedDiff(f.dest, f.src, f.rel)
+        const d = unifiedDiff(f.dest, f.content, f.rel)
         say(d === null ? `    ${t('diff.missing')}` : d.replace(/^/gm, '    '))
       }
     } else {
       if (!dry) {
         fs.mkdirSync(path.dirname(f.dest), { recursive: true })
-        fs.copyFileSync(f.src, f.dest)
+        fs.writeFileSync(f.dest, f.content)
       }
       const note = f.status === 'modified' ? ` ${t('file.overwritten')}` : ''
       say(c.green(`  ${f.status === 'new' ? '✓' : '!'} ${f.rel}${note}`))
@@ -182,9 +197,13 @@ async function addModules(requested, opts, ctx, io, extra = {}) {
 
   // Regenerate the barrel for everything installed (previous + new).
   const indexPath = path.join(targetDir, 'index.ts')
+  const after = core.installedModules(targetDir)
   const installed = dry
-    ? [...new Set([...core.installedModules(targetDir), ...modules])]
-    : core.installedModules(targetDir)
+    ? {
+        documents: union(DOCUMENTS, after.documents, documents),
+        addons: union(Object.keys(ADDONS), after.addons, addons),
+      }
+    : after
   const existing = fs.existsSync(indexPath) ? fs.readFileSync(indexPath, 'utf8') : null
   const regenerate =
     existing === null || existing.startsWith(core.GENERATED_MARKER) || (force && !extra.keepIndex)
@@ -202,7 +221,7 @@ async function addModules(requested, opts, ctx, io, extra = {}) {
   const summary = t('summary.counts', counts)
   const key = opts.diff ? 'summary.diff' : opts.dryRun ? 'summary.dry' : 'summary.done'
   say(`\n${dry ? '🔎' : '🎉'} ${t(key, { summary })}`)
-  hintPackages(modules, ctx, io)
+  hintPackages(addons, ctx, io)
   say()
 }
 
@@ -211,10 +230,11 @@ function showStatus(opts, ctx, io) {
   const { t, c, say } = ctx
   const targetDir = path.resolve(io.cwd, opts.dir)
   say(`\n${c.bold(t('status.header', { dir: targetDir }))}\n`)
+  const { addons } = core.installedModules(targetDir)
   let anyInstalled = false
   let diverged = false
-  for (const name of Object.keys(MODULES)) {
-    const files = core.plan([name], SOURCE_DIR, targetDir, t)
+  for (const name of DOCUMENTS) {
+    const files = core.plan([name], addons, targetDir, t)
     const present = files.filter((f) => f.status !== 'new')
     const state = !present.length ? 'none' : present.length === files.length ? 'installed' : 'partial'
     const label = t(`status.${state}`)
@@ -226,6 +246,11 @@ function showStatus(opts, ctx, io) {
       if (f.status === 'new') say(c.red(`    - ${f.rel} (${t('status.missing')})`))
       if (f.status !== 'unchanged') diverged = true
     }
+  }
+  if (anyInstalled) {
+    Object.keys(ADDONS).forEach((a) =>
+      say(`  ${a.padEnd(8)} ${addons.includes(a) ? c.green(t('status.installed')) : c.dim(t('status.none'))}`)
+    )
   }
   say()
   if (!anyInstalled) say(t('status.nothing'))
@@ -262,9 +287,10 @@ async function run(argv, io = defaultIO()) {
       }
       case 'update': {
         const targetDir = path.resolve(io.cwd, opts.dir)
-        const requested = rest.length ? rest : core.installedModules(targetDir)
-        if (!requested.length) throw new CliError(t('update.none', { dir: targetDir }))
-        await addModules(requested, opts, ctx, io, { force: true, keepIndex: true })
+        if (!core.installedModules(targetDir).documents.length) {
+          throw new CliError(t('update.none', { dir: targetDir }))
+        }
+        await addModules(rest, opts, ctx, io, { force: true, keepIndex: true })
         return 0
       }
       case 'add': {

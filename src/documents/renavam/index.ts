@@ -1,0 +1,19 @@
+/**
+ * @fileoverview RENAVAM namespace, built by the generic factory from ./rules.
+ * @module br-vo/renavam
+ */
+import { defineDocument, type DocumentVO } from '../../core'
+import { RENAVAM_ALPHANUMERIC, RENAVAM_LENGTH, RENAVAM_MASK, RENAVAM_MESSAGE, validateRENAVAM, type RENAVAMType } from './rules'
+
+export { RENAVAM_TYPES, type RENAVAMType } from './rules'
+
+export const RENAVAM = defineDocument({
+  kind: 'renavam',
+  message: RENAVAM_MESSAGE,
+  length: RENAVAM_LENGTH,
+  mask: RENAVAM_MASK,
+  alphanumeric: RENAVAM_ALPHANUMERIC,
+  validate: validateRENAVAM,
+})
+
+export type RENAVAMValueObject = DocumentVO<'renavam', Exclude<RENAVAMType, 'invalid'>>

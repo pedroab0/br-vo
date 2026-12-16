@@ -6,12 +6,14 @@ const MESSAGES = {
   en: {
     usage: `
 Usage:
-  npx br-vo add [module...] [options]   Copy modules into your project
-  npx br-vo update [module...]          Re-sync installed modules with the package
-  npx br-vo status [--check]            Show installed modules and local changes
+  npx br-vo add [module...] [options]   Generate documents into your project
+  npx br-vo update [module...]          Re-sync installed documents with the package
+  npx br-vo status [--check]            Show installed documents and local changes
   npx br-vo list                        List available modules
 
-Modules: {modules}, all (all except optional ones)
+Documents: {documents}
+Add-ons (added to every installed document): {addons}
+all: every document + zod
 
 Options:
   --dir <path>   Destination (default: {dir})
@@ -25,10 +27,9 @@ Options:
   --help, -h     Show this help
   --version, -v  Show the version
 `,
-    'list.header': 'Available modules:',
-    'list.requires': 'requires: {deps}',
+    'list.documents': 'Documents:',
+    'list.addons': 'Add-ons (added to every installed document):',
     'list.optional': 'optional',
-    'mod.core': 'Generic Value Object factory shared by every document (defineDocument)',
     'mod.cpf': 'CPF',
     'mod.cnpj': 'CNPJ, numeric and alphanumeric',
     'mod.cnh': 'CNH (driver license number)',
@@ -38,8 +39,8 @@ Options:
     'mod.cns': 'CNS / Cartão SUS (health card)',
     'mod.cep': 'CEP (postal code, structural only)',
     'mod.placa': 'Vehicle plate, old and Mercosul (structural only)',
-    'mod.zod': 'Zod schema: transformSchema(document)',
-    'mod.docs': 'AGENTS.md usage guidelines for AI agents',
+    'mod.zod': 'Zod schema per document (schemas.ts: cpfTransformSchema, ...)',
+    'mod.docs': 'AGENTS.md usage guidelines for AI agents, per document',
     adding: 'Adding [{modules}] to {dir}',
     'tag.dry': '[dry-run] ',
     'tag.diff': '[diff] ',
@@ -66,10 +67,11 @@ Options:
     'status.partial': 'partial (missing files)',
     'status.modified': 'modified',
     'status.missing': 'missing',
-    'status.nothing': 'No br-vo modules installed here.',
+    'status.nothing': 'No br-vo documents installed here.',
     'status.diverged': 'Installed files diverge from the package.',
     'status.clean': 'All installed files match the package.',
-    'update.none': 'No installed modules found in {dir}. Use "add" first.',
+    'update.none': 'No installed documents found in {dir}. Use "add" first.',
+    'err.noDocument': 'Choose at least one document (e.g. "add cpf zod"). Run "npx br-vo list".',
     version: 'br-vo {version}',
     'err.unknownModule': 'Unknown module "{name}". Run "npx br-vo list".',
     'err.unknownOption': 'Unknown option: {name}',
@@ -82,12 +84,14 @@ Options:
   pt: {
     usage: `
 Uso:
-  npx br-vo add [módulo...] [opções]    Copia módulos para o seu projeto
-  npx br-vo update [módulo...]          Ressincroniza os módulos instalados com o pacote
-  npx br-vo status [--check]            Mostra módulos instalados e alterações locais
+  npx br-vo add [módulo...] [opções]    Gera documentos no seu projeto
+  npx br-vo update [módulo...]          Ressincroniza os documentos instalados com o pacote
+  npx br-vo status [--check]            Mostra documentos instalados e alterações locais
   npx br-vo list                        Lista os módulos disponíveis
 
-Módulos: {modules}, all (todos, exceto os opcionais)
+Documentos: {documents}
+Complementos (adicionados a todos os documentos instalados): {addons}
+all: todos os documentos + zod
 
 Opções:
   --dir <caminho> Destino (padrão: {dir})
@@ -101,10 +105,9 @@ Opções:
   --help, -h     Mostra esta ajuda
   --version, -v  Mostra a versão
 `,
-    'list.header': 'Módulos disponíveis:',
-    'list.requires': 'requer: {deps}',
+    'list.documents': 'Documentos:',
+    'list.addons': 'Complementos (adicionados a todos os documentos instalados):',
     'list.optional': 'opcional',
-    'mod.core': 'Factory genérica de Value Object usada por todos os documentos (defineDocument)',
     'mod.cpf': 'CPF',
     'mod.cnpj': 'CNPJ, numérico e alfanumérico',
     'mod.cnh': 'CNH (nº de registro)',
@@ -114,8 +117,8 @@ Opções:
     'mod.cns': 'CNS / Cartão SUS',
     'mod.cep': 'CEP (apenas estrutura)',
     'mod.placa': 'Placa de veículo, antiga e Mercosul (apenas estrutura)',
-    'mod.zod': 'Schema Zod: transformSchema(documento)',
-    'mod.docs': 'Guia AGENTS.md de uso para agentes de IA',
+    'mod.zod': 'Schema Zod por documento (schemas.ts: cpfTransformSchema, ...)',
+    'mod.docs': 'Guia AGENTS.md de uso para agentes de IA, por documento',
     adding: 'Adicionando [{modules}] em {dir}',
     'tag.dry': '[dry-run] ',
     'tag.diff': '[diff] ',
@@ -142,10 +145,11 @@ Opções:
     'status.partial': 'parcial (arquivos faltando)',
     'status.modified': 'modificado',
     'status.missing': 'ausente',
-    'status.nothing': 'Nenhum módulo do br-vo instalado aqui.',
+    'status.nothing': 'Nenhum documento do br-vo instalado aqui.',
     'status.diverged': 'Os arquivos instalados divergem do pacote.',
     'status.clean': 'Todos os arquivos instalados coincidem com o pacote.',
-    'update.none': 'Nenhum módulo instalado em {dir}. Use "add" primeiro.',
+    'update.none': 'Nenhum documento instalado em {dir}. Use "add" primeiro.',
+    'err.noDocument': 'Escolha ao menos um documento (ex.: "add cpf zod"). Execute "npx br-vo list".',
     version: 'br-vo {version}',
     'err.unknownModule': 'Módulo desconhecido "{name}". Execute "npx br-vo list".',
     'err.unknownOption': 'Opção desconhecida: {name}',

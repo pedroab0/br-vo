@@ -23,13 +23,13 @@ Requires Node.js 18+.
 | | **npm package** | **Copy the source (`npx`)** |
 |---|---|---|
 | Command | `npm install br-vo` | `npx br-vo add cpf cnpj` |
-| Where the code lives | `node_modules` (ESM + CJS + types) | Your repo (`src/domain/documents`, TypeScript) |
+| Where the code lives | `node_modules` (ESM + CJS + types) | Your repo (`src/domain/documents/<doc>/`, plain TypeScript) |
 | Updating | `npm update br-vo` | `npx br-vo update` |
 | Customizing | No (wrap it) | Yes; the CLI never overwrites your edits without `--force` |
 
 ```ts
 import { CPF, CNPJ } from 'br-vo'
-import { transformSchema } from 'br-vo/zod' // needs zod 3.23+ or 4
+import { cpfTransformSchema, transformSchema } from 'br-vo/zod' // needs zod 3.23+ or 4
 ```
 
 `zod` is an optional peer dependency.
@@ -70,9 +70,10 @@ PLACA.create('BRA2E19').getType()            // 'mercosul'
 
 ```ts
 const schema = z.object({
-  cpf: transformSchema(CPF),                   // required, message 'CPF inválido'
-  cnpj: transformSchema(CNPJ, 'Confira o CNPJ'),
-  cns: transformSchema(CNS, undefined, true),  // '', null, undefined -> CNS.empty()
+  cpf: cpfTransformSchema(),                   // required, message 'CPF inválido'
+  cnpj: cnpjTransformSchema('Confira o CNPJ'),
+  cns: cnsTransformSchema(undefined, true),    // '', null, undefined -> CNS.empty()
+  doc: transformSchema(CPF),                   // generic form, works with any document
 })
 
 schema.parse(form).cpf.getFormatted()
@@ -90,29 +91,53 @@ export const PROTOCOLO = defineDocument({
   message: 'Protocolo inválido',
   length: 10,
   mask: '####/######',
-  validate: (value) => (/^\d{10}$/.test(value) ? 'numeric' : null),
+  validate: (value) => (/^\d{10}$/.test(value) ? 'numeric' : 'invalid'),
 })
 ```
 
 ## CLI
 
+`npx br-vo add` writes each document into your codebase as plain, readable TypeScript, with no generics and no shared runtime: one folder per document, one function per file.
+
 ```bash
-npx br-vo add cpf cnpj zod   # copies core + the documents you pick + the zod schema
+npx br-vo add cpf cnpj zod   # documents you pick (+ the zod schema for each)
 npx br-vo add                # interactive picker
-npx br-vo list               # available modules
+npx br-vo list               # available documents and add-ons
 npx br-vo status --check     # exit 1 when your copy diverges from the package (CI)
-npx br-vo update             # re-sync installed modules (asks before overwriting edits)
+npx br-vo update             # re-sync installed documents (asks before overwriting edits)
 ```
 
-Modules: `core` (required by every document, added automatically), `cpf`, `cnpj`, `cnh`, `renavam`, `pis`, `titulo`, `cns`, `cep`, `placa`, `zod`, and `docs` (optional `AGENTS.md` for AI agents). `all` installs everything except `docs`.
+```
+src/domain/documents/
+  index.ts                 generated barrel
+  cpf/
+    rules.ts               the only CPF-specific file: length, mask, types, check digit
+    types.ts               CPFValueObject type and CPF_BRAND
+    index.ts               CPF namespace
+    schemas.ts             cpfTransformSchema (with the zod add-on)
+    AGENTS.md              usage guide for AI agents (with the docs add-on)
+    factory/               createCPF, emptyCPF, fromUnknown, isCPF, isValidCPF
+      helpers/             createCPFObject
+    utils/                 format, isFormatted, maskInput, normalize, applyMask
+```
 
-An `index.ts` is generated for the modules you installed, using your tsconfig `paths` alias when one covers the folder:
+Every document folder has the same structure; only `rules.ts` changes. The npm package builds the same documents from the same `rules.ts` files with `defineDocument`, and a test checks that both behave the same for every input.
+
+| Module | What it adds |
+|---|---|
+| `cpf`, `cnpj`, `cnh`, `renavam`, `pis`, `titulo`, `cns`, `cep`, `placa` | The document folder |
+| `zod` | `schemas.ts` in every installed document (needs `zod`) |
+| `docs` (optional) | `AGENTS.md` in every installed document |
+
+`all` installs every document plus `zod`. Add-ons apply to documents added later too.
+
+The generated `index.ts` uses your tsconfig `paths` alias when one covers the folder:
 
 ```ts
-import { CPF } from '@/domain/documents'
+import { CPF, cpfTransformSchema } from '@/domain/documents'
 ```
 
-Options: `--dir <path>`, `--force`, `--yes`, `--dry-run`, `--diff`, `--quiet`, `--lang <en|pt>`.
+Options: `--dir <path>` (default `src/domain/documents`), `--force`, `--yes`, `--dry-run`, `--diff`, `--quiet`, `--lang <en|pt>`.
 
 ## License
 

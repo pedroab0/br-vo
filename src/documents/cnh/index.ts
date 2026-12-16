@@ -1,0 +1,19 @@
+/**
+ * @fileoverview CNH namespace, built by the generic factory from ./rules.
+ * @module br-vo/cnh
+ */
+import { defineDocument, type DocumentVO } from '../../core'
+import { CNH_ALPHANUMERIC, CNH_LENGTH, CNH_MASK, CNH_MESSAGE, validateCNH, type CNHType } from './rules'
+
+export { CNH_TYPES, type CNHType } from './rules'
+
+export const CNH = defineDocument({
+  kind: 'cnh',
+  message: CNH_MESSAGE,
+  length: CNH_LENGTH,
+  mask: CNH_MASK,
+  alphanumeric: CNH_ALPHANUMERIC,
+  validate: validateCNH,
+})
+
+export type CNHValueObject = DocumentVO<'cnh', Exclude<CNHType, 'invalid'>>

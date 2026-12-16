@@ -1,0 +1,30 @@
+/**
+ * @fileoverview __DOC__ Factory Function: create__DOC__
+ *
+ * @module domain/documents/__doc__/factory/create__DOC__
+ */
+
+import { __DOC___LENGTH, __DOC___TYPES, validate__DOC__ } from '../rules'
+import type { __DOC__ } from '../types'
+import { normalize } from '../utils'
+import { empty__DOC__ } from './empty__DOC__'
+import { create__DOC__Object } from './helpers/create__DOC__Object'
+
+/**
+ * Creates a __DOC__ Value Object from raw input, with or without mask.
+ *
+ * Invalid input still returns a Value Object, with `isValid() === false`
+ * and type 'invalid', so forms can keep and show what was typed.
+ *
+ * @param input - Raw string (formatted or not)
+ * @returns Immutable __DOC__ Value Object
+ */
+export function create__DOC__(input: string): __DOC__ {
+  if (!input) return empty__DOC__()
+
+  const normalized = normalize(input)
+  const type =
+    normalized.length === __DOC___LENGTH ? validate__DOC__(normalized) : __DOC___TYPES.INVALID
+
+  return create__DOC__Object(normalized, type)
+}

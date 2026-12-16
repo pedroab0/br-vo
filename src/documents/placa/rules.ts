@@ -1,0 +1,44 @@
+/**
+ * @fileoverview Vehicle plate rules: length, mask and format types.
+ * Old format (ABC-1234) and Mercosul (ABC1D23). Plates have no check digit:
+ * validation is structural. This is the only PLACA-specific file; the rest of
+ * the Value Object is the same for every document.
+ *
+ * @module br-vo/placa/rules
+ */
+
+/** Length of the normalized value (no mask). */
+export const PLACA_LENGTH = 7
+
+/**
+ * Display mask, chosen from the (partial) value: only the old format has a dash,
+ * and it can be told apart from the 5th character on (a digit, not a letter).
+ */
+export const PLACA_MASK = (value: string): string => (/^[A-Z]{3}\d{2}/.test(value) ? '###-####' : '#######')
+
+/** When true, maskInput keeps letters while the user types. */
+export const PLACA_ALPHANUMERIC = true
+
+/** Default validation message (Zod schema). */
+export const PLACA_MESSAGE = 'Placa inválida'
+
+export const PLACA_TYPES = {
+  OLD: 'old',
+  MERCOSUL: 'mercosul',
+  INVALID: 'invalid',
+} as const
+
+export type PLACAType = (typeof PLACA_TYPES)[keyof typeof PLACA_TYPES]
+
+/**
+ * Validates a normalized plate (7 characters, uppercase).
+ *
+ * @example
+ * validatePLACA('ABC1234') // 'old'
+ * validatePLACA('BRA2E19') // 'mercosul'
+ */
+export function validatePLACA(value: string): PLACAType {
+  if (/^[A-Z]{3}\d{4}$/.test(value)) return PLACA_TYPES.OLD
+  if (/^[A-Z]{3}\d[A-Z]\d{2}$/.test(value)) return PLACA_TYPES.MERCOSUL
+  return PLACA_TYPES.INVALID
+}

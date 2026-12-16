@@ -2,7 +2,7 @@
  * @fileoverview Generic Value Object factory shared by every Brazilian document.
  *
  * Each document (CPF, CNPJ, CNH...) only declares its length, mask and check
- * digit rule in a `DocumentSpec`; `defineDocument` turns that spec into the
+ * digit rule (src/documents/<doc>/rules.ts) in a `DocumentSpec`; `defineDocument` turns that spec into the
  * full namespace (create, fromUnknown, empty, is, isValid, format, isFormatted,
  * maskInput, normalize) and immutable, branded Value Objects.
  *
@@ -50,8 +50,8 @@ export type DocumentSpec<K extends string, T extends string> = {
   mask: string | ((value: string) => string)
   /** Letters are kept while typing (maskInput). Numeric documents drop them. */
   alphanumeric?: boolean
-  /** Receives a normalized value of exactly `length` chars; returns its format type, or null when invalid. */
-  validate(value: string): T | null
+  /** Receives a normalized value of exactly `length` chars; returns its format type, or 'invalid'. */
+  validate(value: string): T | typeof INVALID
 }
 
 /** The namespace returned by defineDocument, e.g. `CPF`. */
@@ -86,33 +86,23 @@ export function applyMask(mask: string, chars: string): string {
   return out
 }
 
-/** Σ values[i] * weights[i]. */
-export function weightedSum(values: number[], weights: number[]): number {
-  return weights.reduce((sum, w, i) => sum + values[i] * w, 0)
-}
-
-/** True when every character is the same (e.g. '00000000000'). */
-export function isRepeated(value: string): boolean {
-  return /^(.)\1*$/.test(value)
-}
-
 export function defineDocument<K extends string, T extends string>(
   spec: DocumentSpec<K, T>
 ): Document<K, T> {
   const maskFor = (value: string) => (typeof spec.mask === 'string' ? spec.mask : spec.mask(value))
-  const typeOf = (value: string) => (value.length === spec.length ? spec.validate(value) : null)
+  const typeOf = (value: string) => (value.length === spec.length ? spec.validate(value) : INVALID)
 
-  function build(value: string, type: T | null): DocumentVO<K, T> {
-    const valid = type !== null
+  function build(value: string, type: T | typeof INVALID): DocumentVO<K, T> {
+    const valid = type !== INVALID
     const formatted = valid ? applyMask(maskFor(value), value) : ''
     return Object.freeze({
       [DOCUMENT_BRAND]: spec.kind,
       value,
-      type: type ?? INVALID,
+      type,
       valid,
       getValue: () => value,
       getFormatted: () => formatted,
-      getType: () => type ?? INVALID,
+      getType: () => type,
       isValid: () => valid,
       isEmpty: () => value === '',
       equals: (other: DocumentVO<K, T>) => is(other) && other.value === value,
@@ -131,7 +121,7 @@ export function defineDocument<K extends string, T extends string>(
 
   function create(input: string): DocumentVO<K, T> {
     const value = normalize(input)
-    return build(value, value ? typeOf(value) : null)
+    return build(value, value ? typeOf(value) : INVALID)
   }
 
   function format(input: string): string {
@@ -147,9 +137,9 @@ export function defineDocument<K extends string, T extends string>(
     message: spec.message,
     create,
     fromUnknown: (value: unknown) => (is(value) ? value : create(String(value ?? ''))),
-    empty: () => build('', null),
+    empty: () => build('', INVALID),
     is,
-    isValid: (input: string) => typeOf(normalize(input)) !== null,
+    isValid: (input: string) => typeOf(normalize(input)) !== INVALID,
     format,
     isFormatted: (input: string) =>
       Boolean(input) && normalize(input).length === spec.length && format(input) === input,

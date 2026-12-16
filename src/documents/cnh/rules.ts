@@ -1,0 +1,60 @@
+/**
+ * @fileoverview CNH rules (número de registro): length, mask, format types and check digit.
+ * This is the only CNH-specific file; the rest of the Value Object is the same
+ * for every document.
+ *
+ * @module br-vo/cnh/rules
+ */
+
+/** Length of the normalized value (no mask). */
+export const CNH_LENGTH = 11
+
+/** Display mask: '#' is one character. The CNH has no separators. */
+export const CNH_MASK = '###########'
+
+/** When false, maskInput drops letters while the user types. */
+export const CNH_ALPHANUMERIC = false
+
+/** Default validation message (Zod schema). */
+export const CNH_MESSAGE = 'CNH inválida'
+
+export const CNH_TYPES = {
+  NUMERIC: 'numeric',
+  INVALID: 'invalid',
+} as const
+
+export type CNHType = (typeof CNH_TYPES)[keyof typeof CNH_TYPES]
+
+/**
+ * Validates a normalized CNH (11 digits).
+ *
+ * Algorithm (DENATRAN), mod 11:
+ * 1. 1st check digit: digits 1-9 × weights 9..1; remainder ≥ 10 → 0 and
+ *    the 2nd digit gets a discount of 2
+ * 2. 2nd check digit: digits 1-9 × weights 1..9, remainder minus the discount
+ *    (+11 when negative); ≥ 10 → 0
+ * Repeated sequences are rejected.
+ *
+ * @example
+ * validateCNH('02650306461') // 'numeric'
+ */
+export function validateCNH(value: string): CNHType {
+  if (!/^\d{11}$/.test(value) || /^(\d)\1+$/.test(value)) return CNH_TYPES.INVALID
+
+  const digits = Array.from(value, Number)
+  const sum = (weight: (i: number) => number) =>
+    digits.slice(0, 9).reduce((acc, digit, i) => acc + digit * weight(i), 0)
+
+  let dv1 = sum((i) => 9 - i) % 11
+  let discount = 0
+  if (dv1 >= 10) {
+    dv1 = 0
+    discount = 2
+  }
+
+  let dv2 = (sum((i) => i + 1) % 11) - discount
+  if (dv2 < 0) dv2 += 11
+  if (dv2 >= 10) dv2 = 0
+
+  return dv1 === digits[9] && dv2 === digits[10] ? CNH_TYPES.NUMERIC : CNH_TYPES.INVALID
+}

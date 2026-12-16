@@ -46,9 +46,9 @@ describe('br-vo CLI', () => {
       const cwd = makeTmp()
       const quiet = await runCli(cwd, ['add', 'cpf', '-q'])
       expect(quiet.out).toBe('')
-      expect(exists(cwd, 'documents/cpf.ts')).toBe(true)
-      expect((await runCli(cwd, ['list', '--lang', 'pt'])).out).toContain('Módulos disponíveis')
-      expect((await runCli(cwd, ['list'], { env: { LANG: 'pt_BR.UTF-8' } })).out).toContain('Módulos disponíveis')
+      expect(exists(cwd, 'cpf/rules.ts')).toBe(true)
+      expect((await runCli(cwd, ['list', '--lang', 'pt'])).out).toContain('Documentos:')
+      expect((await runCli(cwd, ['list'], { env: { LANG: 'pt_BR.UTF-8' } })).out).toContain('Documentos:')
     })
 
     it('uses colors only when enabled', async () => {
@@ -59,34 +59,50 @@ describe('br-vo CLI', () => {
   })
 
   describe('list', () => {
-    it('shows modules with requirements and optional flags', async () => {
+    it('shows documents, add-ons and optional flags', async () => {
       const { out } = await runCli(makeTmp(), ['list'])
       expect(out).toContain('renavam')
-      expect(out).toContain('requires: core')
+      expect(out).toContain('Add-ons')
       expect(out).toContain('optional')
     })
   })
 
   describe('add', () => {
-    it('copies a module with its dependencies and generates the barrel', async () => {
+    it('generates a document folder from the templates and the barrel', async () => {
       const cwd = makeTmp()
       const r = await runCli(cwd, ['add', 'cpf'])
       expect(r.code).toBe(0)
-      expect(exists(cwd, 'core/index.ts')).toBe(true)
-      expect(exists(cwd, 'documents/cpf.ts')).toBe(true)
-      expect(exists(cwd, 'documents/cnpj.ts')).toBe(false)
-      expect(exists(cwd, 'zod.ts')).toBe(false)
-      expect(exists(cwd, 'AGENTS.md')).toBe(false)
-      expect(read(cwd, 'index.ts')).toContain('./documents/cpf')
-      expect(read(cwd, 'index.ts')).not.toContain('./zod')
+      expect(exists(cwd, 'cpf/rules.ts')).toBe(true)
+      expect(read(cwd, 'cpf/factory/createCPF.ts')).toContain('export function createCPF(')
+      expect(read(cwd, 'cpf/types.ts')).toContain("Symbol.for('@br-vo/cpf')")
+      expect(exists(cwd, 'cnpj')).toBe(false)
+      expect(exists(cwd, 'cpf/schemas.ts')).toBe(false)
+      expect(exists(cwd, 'cpf/AGENTS.md')).toBe(false)
+      expect(read(cwd, 'index.ts')).toContain('export * from "./cpf"')
+      expect(read(cwd, 'index.ts')).not.toContain('TransformSchema')
+    })
+
+    it('requires a document, and applies add-ons to every installed document', async () => {
+      const cwd = makeTmp()
+      const none = await runCli(cwd, ['add', 'zod'])
+      expect(none.code).toBe(1)
+      expect(none.err).toContain('Choose at least one document')
+
+      await runCli(cwd, ['add', 'cpf', 'cnh'])
+      await runCli(cwd, ['add', 'zod'])
+      expect(exists(cwd, 'cpf/schemas.ts')).toBe(true)
+      expect(exists(cwd, 'cnh/schemas.ts')).toBe(true)
+      expect(read(cwd, 'index.ts')).toContain('export { cnhTransformSchema } from "./cnh/schemas"')
+
+      await runCli(cwd, ['add', 'cep'])
+      expect(exists(cwd, 'cep/schemas.ts')).toBe(true)
     })
 
     it('supports --dir, all and docs', async () => {
       const cwd = makeTmp()
       await runCli(cwd, ['add', 'all', 'docs', '--dir', 'lib/c'])
-      expect(fs.existsSync(path.join(cwd, 'lib/c/zod.ts'))).toBe(true)
-      expect(fs.existsSync(path.join(cwd, 'lib/c/documents/placa.ts'))).toBe(true)
-      expect(fs.existsSync(path.join(cwd, 'lib/c/AGENTS.md'))).toBe(true)
+      expect(fs.existsSync(path.join(cwd, 'lib/c/cpf/schemas.ts'))).toBe(true)
+      expect(fs.existsSync(path.join(cwd, 'lib/c/placa/AGENTS.md'))).toBe(true)
     })
 
     it('uses a tsconfig alias in the barrel example', async () => {
@@ -113,11 +129,11 @@ describe('br-vo CLI', () => {
     it('keeps locally modified files, shows diffs and leaves unchanged files alone', async () => {
       const cwd = makeTmp()
       await runCli(cwd, ['add', 'cpf'])
-      fs.appendFileSync(path.join(cwd, DEST, 'documents/cpf.ts'), '// mine\n')
+      fs.appendFileSync(path.join(cwd, DEST, 'cpf/rules.ts'), '// mine\n')
       const again = await runCli(cwd, ['add', 'cpf'])
       expect(again.out).toContain('modified locally, kept')
       expect(again.out).toContain('(unchanged)')
-      expect(read(cwd, 'documents/cpf.ts')).toContain('// mine')
+      expect(read(cwd, 'cpf/rules.ts')).toContain('// mine')
       const diff = await runCli(cwd, ['add', 'cpf', '--diff'])
       expect(diff.out).toContain('-// mine')
     })
@@ -125,25 +141,25 @@ describe('br-vo CLI', () => {
     it('overwrites modified files with --force --yes', async () => {
       const cwd = makeTmp()
       await runCli(cwd, ['add', 'cpf'])
-      fs.appendFileSync(path.join(cwd, DEST, 'documents/cpf.ts'), '// mine\n')
+      fs.appendFileSync(path.join(cwd, DEST, 'cpf/rules.ts'), '// mine\n')
       const r = await runCli(cwd, ['add', 'cpf', '--force', '--yes'])
       expect(r.out).toContain('(overwritten)')
-      expect(read(cwd, 'documents/cpf.ts')).not.toContain('// mine')
+      expect(read(cwd, 'cpf/rules.ts')).not.toContain('// mine')
     })
 
     it('asks for confirmation with --force in a terminal', async () => {
       const cwd = makeTmp()
       await runCli(cwd, ['add', 'cpf'])
-      fs.appendFileSync(path.join(cwd, DEST, 'documents/cpf.ts'), '// mine\n')
+      fs.appendFileSync(path.join(cwd, DEST, 'cpf/rules.ts'), '// mine\n')
 
       const no = await runCli(cwd, ['add', 'cpf', '--force'], { isTTY: true, answers: ['n'] })
       expect(no.code).toBe(1)
       expect(no.err).toContain('Aborted')
-      expect(read(cwd, 'documents/cpf.ts')).toContain('// mine')
+      expect(read(cwd, 'cpf/rules.ts')).toContain('// mine')
 
       const yes = await runCli(cwd, ['add', 'cpf', '--force'], { isTTY: true, answers: ['y'] })
       expect(yes.code).toBe(0)
-      expect(read(cwd, 'documents/cpf.ts')).not.toContain('// mine')
+      expect(read(cwd, 'cpf/rules.ts')).not.toContain('// mine')
 
       const sim = await runCli(cwd, ['add', 'cpf', '--force', '--lang', 'pt'], { isTTY: true })
       expect(sim.code).toBe(0)
@@ -153,7 +169,7 @@ describe('br-vo CLI', () => {
       const cwd = makeTmp()
       await runCli(cwd, ['add', 'cpf'])
       await runCli(cwd, ['add', 'cnpj'])
-      expect(read(cwd, 'index.ts')).toContain('./documents/cnpj')
+      expect(read(cwd, 'index.ts')).toContain('./cnpj')
 
       fs.writeFileSync(path.join(cwd, DEST, 'index.ts'), '// custom\n')
       const r = await runCli(cwd, ['add', 'zod'])
@@ -161,15 +177,15 @@ describe('br-vo CLI', () => {
       expect(read(cwd, 'index.ts')).toBe('// custom\n')
 
       await runCli(cwd, ['add', 'zod', '--force', '--yes'])
-      expect(read(cwd, 'index.ts')).toContain('./zod')
+      expect(read(cwd, 'index.ts')).toContain('cpfTransformSchema')
     })
 
     it('hints missing npm packages with the right package manager, and stays quiet when installed', async () => {
       const cwd = makeTmp()
       fs.writeFileSync(path.join(cwd, 'pnpm-lock.yaml'), '')
-      expect((await runCli(cwd, ['add', 'zod'])).out).toContain('pnpm add zod')
+      expect((await runCli(cwd, ['add', 'cpf', 'zod'])).out).toContain('pnpm add zod')
       fs.writeFileSync(path.join(cwd, 'package.json'), JSON.stringify({ dependencies: { zod: '^3' } }))
-      expect((await runCli(cwd, ['add', 'zod'])).out).not.toContain('Install required packages')
+      expect((await runCli(cwd, ['add', 'cpf', 'zod'])).out).not.toContain('Install required packages')
     })
 
     it('without modules: prints usage when not interactive, picker in a terminal', async () => {
@@ -178,10 +194,10 @@ describe('br-vo CLI', () => {
       expect(plain.code).toBe(1)
       expect(plain.out).toContain('Usage:')
 
-      const picked = await runCli(cwd, ['add'], { isTTY: true, answers: ['2, cnh'] })
+      const picked = await runCli(cwd, ['add'], { isTTY: true, answers: ['1, cnh'] })
       expect(picked.code).toBe(0)
-      expect(exists(cwd, 'documents/cpf.ts')).toBe(true)
-      expect(exists(cwd, 'documents/cnh.ts')).toBe(true)
+      expect(exists(cwd, 'cpf/rules.ts')).toBe(true)
+      expect(exists(cwd, 'cnh/rules.ts')).toBe(true)
 
       const empty = await runCli(cwd, ['add'], { isTTY: true, answers: [''] })
       expect(empty.err).toContain('No module selected')
@@ -194,20 +210,24 @@ describe('br-vo CLI', () => {
   describe('status', () => {
     it('reports nothing installed', async () => {
       const r = await runCli(makeTmp(), ['status'])
-      expect(r.out).toContain('No br-vo modules installed')
+      expect(r.out).toContain('No br-vo documents installed')
       expect(r.code).toBe(0)
     })
 
-    it('reports clean and modified states; --check sets the exit code', async () => {
+    it('reports clean, modified, missing and partial states; --check sets the exit code', async () => {
       const cwd = makeTmp()
-      await runCli(cwd, ['add', 'cpf'])
+      await runCli(cwd, ['add', 'cpf', 'zod'])
       const clean = await runCli(cwd, ['status', '--check'])
       expect(clean.out).toContain('All installed files match')
+      expect(clean.out).toMatch(/zod\s+installed/)
       expect(clean.code).toBe(0)
 
-      fs.appendFileSync(path.join(cwd, DEST, 'documents/cpf.ts'), '// mine\n')
+      fs.appendFileSync(path.join(cwd, DEST, 'cpf/rules.ts'), '// mine\n')
+      fs.rmSync(path.join(cwd, DEST, 'cpf/utils/format.ts'))
       const dirty = await runCli(cwd, ['status', '--check'])
-      expect(dirty.out).toContain('documents/cpf.ts (modified)')
+      expect(dirty.out).toContain('cpf/rules.ts (modified)')
+      expect(dirty.out).toContain('cpf/utils/format.ts (missing)')
+      expect(dirty.out).toContain('partial')
       expect(dirty.code).toBe(1)
       expect((await runCli(cwd, ['status'])).code).toBe(0)
     })
@@ -217,19 +237,23 @@ describe('br-vo CLI', () => {
     it('fails when nothing is installed', async () => {
       const r = await runCli(makeTmp(), ['update'])
       expect(r.code).toBe(1)
-      expect(r.err).toContain('No installed modules')
+      expect(r.err).toContain('No installed documents')
     })
 
     it('re-syncs installed modules, restores missing files and keeps a custom barrel', async () => {
       const cwd = makeTmp()
-      await runCli(cwd, ['add', 'cpf'])
-      fs.appendFileSync(path.join(cwd, DEST, 'documents/cpf.ts'), '// mine\n')
+      await runCli(cwd, ['add', 'cpf', 'cnh'])
+      fs.appendFileSync(path.join(cwd, DEST, 'cpf/rules.ts'), '// mine\n')
+      fs.rmSync(path.join(cwd, DEST, 'cnh/types.ts'))
       fs.writeFileSync(path.join(cwd, DEST, 'index.ts'), '// custom\n')
       const r = await runCli(cwd, ['update', '--yes'])
       expect(r.code).toBe(0)
-      expect(read(cwd, 'documents/cpf.ts')).not.toContain('// mine')
+      expect(read(cwd, 'cpf/rules.ts')).not.toContain('// mine')
+      expect(exists(cwd, 'cnh/types.ts')).toBe(true)
       expect(read(cwd, 'index.ts')).toBe('// custom\n')
       expect((await runCli(cwd, ['update', 'cpf', '--yes'])).code).toBe(0)
+      expect((await runCli(cwd, ['update', 'zod', '--yes'])).code).toBe(0)
+      expect(exists(cwd, 'cnh/schemas.ts')).toBe(true)
     })
   })
 })
