@@ -38,6 +38,10 @@ describe('maskInput', () => {
     expect(CEP.maskInput('013101')).toBe('01310-1')
   })
 
+  it.each(['CPF', 'CNH', 'RENAVAM', 'PIS', 'TITULO', 'CNS', 'CEP'])('%s drops letters', (name) => {
+    expect((pkg as unknown as Record<string, typeof CPF>)[name]!.maskInput('A1B')).toBe('1')
+  })
+
   it('picks the plate mask from the 5th character', () => {
     expect(PLACA.maskInput('abc1')).toBe('ABC1')
     expect(PLACA.maskInput('abc12')).toBe('ABC-12')

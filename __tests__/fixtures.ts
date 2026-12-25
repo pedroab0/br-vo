@@ -13,12 +13,15 @@ export const CASES: Record<string, Case> = {
     valid: [
       ['529.982.247-25', '529.982.247-25', 'numeric'],
       ['11144477735', '111.444.777-35', 'numeric'],
+      ['93851434099', '938.514.340-99', 'numeric'], // remainder 2 in both DVs
     ],
     invalid: ['529.982.247-24', '11111111111', '1234567890', '123456789012', '5299822472A'],
   },
   CNPJ: {
     valid: [
       ['11.222.333/0001-81', '11.222.333/0001-81', 'numeric'],
+      ['11222333002800', '11.222.333/0028-00', 'numeric'], // remainder 1 in both DVs
+      ['47024963000199', '47.024.963/0001-99', 'numeric'], // remainder 2 in both DVs
       ['12ABC34501DE35', '12.ABC.345/01DE-35', 'alphanumeric'],
       ['12.abc.345/01de-35', '12.ABC.345/01DE-35', 'alphanumeric'],
     ],
@@ -29,19 +32,27 @@ export const CASES: Record<string, Case> = {
       ['02650306461', '02650306461', 'numeric'],
       ['77684769308', '77684769308', 'numeric'], // first DV >= 10 (discount rule)
       ['51022638709', '51022638709', 'numeric'], // second DV wraps around
+      ['21654662000', '21654662000', 'numeric'], // discount leaves the second DV at 0
+      ['52913233708', '52913233708', 'numeric'], // discount on remainder 10
+      ['69944550590', '69944550590', 'numeric'], // first DV 9, second remainder 10
     ],
     invalid: ['02650306462', '77684769300', '11111111111', '0265030646'],
   },
   RENAVAM: {
     valid: [
       ['63977168580', '63977168580', 'numeric'],
+      ['85986360570', '85986360570', 'numeric'], // remainder 10
       ['566335816', '00566335816', 'numeric'], // issued before 2013: 9 digits
     ],
     invalid: ['63977168581', '00000000000', '639771685', '56633581', '19'],
   },
   PIS: {
-    valid: [['120.56412.54-5', '120.56412.54-5', 'numeric']],
-    invalid: ['12056412547', '11111111111'],
+    valid: [
+      ['120.56412.54-5', '120.56412.54-5', 'numeric'],
+      ['12345670080', '123.45670.08-0', 'numeric'], // remainder 1
+      ['12147017029', '121.47017.02-9', 'numeric'], // remainder 2
+    ],
+    invalid: ['12056412547', '11111111111', '00000000000'],
   },
   TITULO: {
     valid: [
@@ -49,8 +60,11 @@ export const CASES: Record<string, Case> = {
       ['326748830116', '3267 4883 0116', 'numeric'], // SP: remainder 0 becomes 1
       ['001801570213', '0018 0157 0213', 'numeric'], // MG: remainder 0 becomes 1
       ['1801570213', '0018 0157 0213', 'numeric'], // the same, printed without leading zeros
+      ['120083760604', '1200 8376 0604', 'numeric'], // other UF: remainder 0 stays 0
+      ['233204132801', '2332 0413 2801', 'numeric'], // UF 28, remainder 10
+      ['338319731953', '3383 1973 1953', 'numeric'],
     ],
-    invalid: ['0019', '102385010672', '326748830108', '123456782900', '123456780000'],
+    invalid: ['0019', '102385010672', '326748830108', '123456782900', '123456780000', '102385012976'], // last: UF 29, right DVs
   },
   CNS: {
     valid: [
