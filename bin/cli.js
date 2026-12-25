@@ -52,14 +52,15 @@ function parseArgs(argv, t) {
   return opts
 }
 
-/** Default I/O bound to the real process. */
+/** Default I/O bound to the real process. `ask` resolves to null when the input ends (Ctrl+D, Ctrl+C). */
 function defaultIO() {
   const ask = (q) =>
     new Promise((resolve) => {
       const rl = readline.createInterface({ input: process.stdin, output: process.stdout })
+      rl.on('close', () => resolve(null))
       rl.question(q, (a) => {
-        rl.close()
         resolve(a)
+        rl.close()
       })
     })
   return {
@@ -125,6 +126,7 @@ async function selectModules({ t, say }, io) {
   say(`\n${t('select.header')}`)
   names.forEach((n, i) => say(`  ${i + 1}) ${n.padEnd(8)} ${t(`mod.${n}`)}`))
   const answer = await io.ask(`\n${t('select.prompt')}`)
+  if (answer === null) throw new CliError(t('aborted'))
   const picked = answer
     .split(',')
     .map((s) => s.trim())
@@ -178,7 +180,7 @@ async function addModules(requested, opts, ctx, io, extra = {}) {
     overwritten.forEach((rel) => say(`    ${rel}`))
     if (!io.isTTY) throw new CliError(t('err.confirmRequired', { count: overwritten.length }))
     const answer = await io.ask(`\n${t('confirm.prompt')}`)
-    if (!/^(y|yes|s|sim)$/i.test(answer.trim())) throw new CliError(t('aborted'))
+    if (!/^(y|yes|s|sim)$/i.test(answer?.trim())) throw new CliError(t('aborted'))
     say()
   }
 

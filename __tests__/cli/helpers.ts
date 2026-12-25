@@ -17,7 +17,8 @@ export interface RunResult {
 
 export interface RunOptions {
   isTTY?: boolean
-  answers?: string[]
+  /** null simulates the end of input (Ctrl+D). */
+  answers?: (string | null)[]
   env?: Record<string, string>
   color?: boolean
 }
@@ -37,7 +38,7 @@ export async function runCli(cwd: string, args: string[], options: RunOptions = 
     color: options.color ?? false,
     log: (m: string) => out.push(m),
     error: (m: string) => err.push(m),
-    ask: async () => answers.shift() ?? '',
+    ask: async () => (answers.length ? answers.shift() : ''),
   })
   return { code, out: out.join('\n'), err: err.join('\n') }
 }

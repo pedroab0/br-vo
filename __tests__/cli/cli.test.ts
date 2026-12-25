@@ -278,6 +278,29 @@ describe('br-vo CLI', () => {
     })
   })
 
+  describe('end of input at a question', () => {
+    it('aborts without writing', async () => {
+      const cwd = makeTmp()
+      const picker = await runCli(cwd, ['add'], { isTTY: true, answers: [null] })
+      expect([picker.code, picker.err]).toEqual([1, expect.stringContaining('Aborted')])
+      expect(fs.readdirSync(cwd)).toEqual([])
+
+      await runCli(cwd, ['add', 'cpf'])
+      fs.appendFileSync(path.join(cwd, DEST, 'cpf/rules.ts'), '// mine\n')
+      const confirm = await runCli(cwd, ['update'], { isTTY: true, answers: [null] })
+      expect([confirm.code, confirm.err]).toEqual([1, expect.stringContaining('Aborted')])
+      expect(read(cwd, 'cpf/rules.ts')).toContain('// mine')
+    })
+
+    it('settles the real prompt', () => {
+      const script = `const cli = require(process.argv[1])
+        cli.run(['add', '--lang', 'en'], { ...cli.defaultIO(), isTTY: true }).then((code) => process.exit(code))`
+      const cli = path.resolve(__dirname, '../../bin/cli.js')
+      const r = spawnSync(process.execPath, ['-e', script, cli], { cwd: makeTmp(), encoding: 'utf8', input: '' })
+      expect([r.status, r.stderr]).toEqual([1, expect.stringContaining('Aborted')])
+    })
+  })
+
   describe('status', () => {
     it('reports nothing installed', async () => {
       const r = await runCli(makeTmp(), ['status'])
