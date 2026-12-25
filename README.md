@@ -144,6 +144,8 @@ src/domain/documents/
     utils/                 format, isFormatted, maskInput, normalize, applyMask, completeZeros
 ```
 
+The generated imports have no file extension. They work with bundlers (Vite, Next.js, ...) and CommonJS, but not with `moduleResolution: nodenext` in an ESM project (`"type": "module"`); use the npm package there.
+
 `update` lists the files that differ from the package, because you edited them or because the package changed, and asks before overwriting them. `update --diff` shows the differences without writing. Outside a terminal (CI, pipes) it stops with exit code 1 instead, unless you pass `--yes`.
 
 Every document folder has the same structure; only `rules.ts` changes. The npm package builds the same documents from the same `rules.ts` files with `defineDocument`, and a test checks that both behave the same for every input.

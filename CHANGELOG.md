@@ -1,9 +1,23 @@
 # Changelog
 
-## 0.1.0
+All notable changes to this project are documented in this file.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/).
 
-- First release: Value Objects for CPF, CNPJ (numeric and alphanumeric, with the official check digit), CNH, RENAVAM, PIS/PASEP, título de eleitor, CNS, CEP and vehicle plates (old and Mercosul).
+## [0.1.0] - Unreleased
+
+First release.
+
+### Added
+- Immutable, branded Value Objects for CPF, CNPJ (numeric and alphanumeric, with the official check digit), CNH, RENAVAM, PIS/PASEP, título de eleitor, CNS, CEP and vehicle plates (old and Mercosul).
+- Factories and guards on every document: `create`, `fromUnknown`, `empty`, `is`, `isValid`. String utilities: `format`, `isFormatted`, `maskInput`, `normalize`.
+- `ValidCPF`, `ValidCNPJ`, ... types: `isValid()` narrows to them, so a function can require a valid document.
 - `defineDocument` to build new documents with the same API.
-- `br-vo/zod`: `transformSchema(document, message?, notRequired?)` and one schema per document (`cpfTransformSchema`, ...), compatible with zod 3.23+ and 4.
-- shadcn-style CLI (`add`, `update`, `status`, `list`) that generates one plain TypeScript folder per document (cnpj-vo layout), with `zod` and `docs` add-ons.
+- Old 9-digit RENAVAMs and títulos printed without leading zeros are completed with zeros when that makes them valid.
+- CNS validation follows the rule published by the ANS.
+- `br-vo/zod`: `transformSchema(document, message?, notRequired?)` and one schema per document (`cpfTransformSchema`, ...). Compatible with zod 3.23.8+ and 4 (`zod` is an optional peer dependency).
+- npm package with ESM/CJS builds and types for both.
+- shadcn-style CLI (`npx br-vo`): `add`, `update`, `status [--check]`, `list`. It generates one plain TypeScript folder per document, with optional `zod` and `docs` add-ons, in English or Portuguese. Files that differ from the package are never overwritten without a confirmation, `--yes` or `--force`.
 - Each document's rules live in a single `rules.ts`, shared by the package and the generated code.
+
+### Known limitations
+- The generated code does not compile in ESM projects with `moduleResolution: nodenext`; use the npm package there.
