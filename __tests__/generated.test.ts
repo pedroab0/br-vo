@@ -10,11 +10,8 @@ import * as pkg from '../src'
 import * as pkgZod from '../src/zod'
 import { CASES } from './fixtures'
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const core = require('../bin/lib/core')
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const { DOCUMENTS, ADDONS } = require('../bin/lib/manifest')
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const { createTranslator } = require('../bin/lib/messages')
 
 // One folder per run, inside the repo so the generated code resolves zod from node_modules.
@@ -76,7 +73,6 @@ const snapshot = (vo: VO) => ({
 
 describe.each(DOCUMENTS as string[])('generated %s', (doc) => {
   const name = doc.toUpperCase()
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
   const generated = require(path.join(OUT, doc))
   const ours: Namespace = generated[name]
   const theirs = (pkg as unknown as Record<string, Namespace>)[name]!

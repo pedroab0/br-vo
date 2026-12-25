@@ -5,11 +5,8 @@ import fs from 'fs'
 import path from 'path'
 import { makeTmp } from './helpers'
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const core = require('../../bin/lib/core')
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const { createTranslator } = require('../../bin/lib/messages')
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const { DOCUMENTS } = require('../../bin/lib/manifest')
 
 const t = createTranslator('en')

@@ -4,9 +4,7 @@
 import fs from 'fs'
 import path from 'path'
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const { DOCUMENTS, ADDONS, RULES_FILE } = require('../../bin/lib/manifest')
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const core = require('../../bin/lib/core')
 
 describe('CLI manifest', () => {

@@ -1,7 +1,6 @@
 /**
  * @fileoverview Tests for CLI i18n: language detection, interpolation and key parity.
  */
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const { MESSAGES, detectLang, createTranslator } = require('../../bin/lib/messages')
 
 describe('CLI messages', () => {

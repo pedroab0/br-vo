@@ -6,7 +6,6 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const { run } = require('../../bin/cli.js')
 
 export interface RunResult {
