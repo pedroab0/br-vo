@@ -38,14 +38,14 @@ function parseArgs(argv, t) {
   const opts = { positional: [], dir: DEFAULT_DIR, lang: undefined }
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]
-    if (BOOL_FLAGS[arg]) opts[BOOL_FLAGS[arg]] = true
-    else if (VALUE_FLAGS.includes(arg)) {
-      const value = argv[i + 1]
-      if (!value || value.startsWith('--')) {
-        throw new CliError(t(arg === '--dir' ? 'err.dirRequired' : 'err.langRequired'))
+    const [, flag = arg, inline] = /^(--[^=]+)=(.*)$/s.exec(arg) || []
+    if (Object.hasOwn(BOOL_FLAGS, arg)) opts[BOOL_FLAGS[arg]] = true
+    else if (VALUE_FLAGS.includes(flag)) {
+      const value = inline ?? argv[++i]
+      if (!value || (inline === undefined && value.startsWith('-'))) {
+        throw new CliError(t(flag === '--dir' ? 'err.dirRequired' : 'err.langRequired'))
       }
-      opts[arg.slice(2)] = value
-      i++
+      opts[flag.slice(2)] = value
     } else if (arg.startsWith('-')) throw new CliError(t('err.unknownOption', { name: arg }))
     else opts.positional.push(arg)
   }
@@ -299,7 +299,7 @@ async function run(argv, io = defaultIO()) {
         const targetDir = path.resolve(io.cwd, opts.dir)
         const installed = core.installedModules(targetDir).documents
         if (!installed.length) throw new CliError(t('update.none', { dir: targetDir }))
-        const requested = rest.filter((name) => name !== 'all') // "all" = everything installed
+        const requested = rest.filter((name) => name.toLowerCase() !== 'all') // "all" = everything installed
         const absent = core.resolveModules(requested, t).documents.filter((d) => !installed.includes(d))
         if (absent.length) throw new CliError(t('update.notInstalled', { modules: absent.join(', ') }))
         await addModules(requested, opts, ctx, io, { force: true, keepIndex: true })

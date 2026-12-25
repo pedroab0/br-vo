@@ -125,7 +125,7 @@ export const PROTOCOLO = defineDocument({
 `npx br-vo add` writes each document into your codebase as plain, readable TypeScript, with no generics and no shared runtime: one folder per document, one function per file.
 
 ```bash
-npx br-vo add cpf cnpj zod   # documents you pick (+ the zod schema for each)
+npx br-vo add cpf cnpj zod   # documents you pick (+ the zod schema for each), in any letter case
 npx br-vo add                # interactive picker
 npx br-vo list               # available documents and add-ons
 npx br-vo status --check     # exit 1 when your copy diverges or nothing is installed (CI)
@@ -166,7 +166,7 @@ The generated `index.ts` uses your tsconfig `paths` alias when one covers the fo
 import { CPF, cpfTransformSchema } from '@/domain/documents'
 ```
 
-Options: `--dir <path>` (default `src/domain/documents`), `--force`, `--yes`, `--dry-run`, `--diff`, `--quiet`, `--lang <en|pt>`.
+Options: `--dir <path>` (default `src/domain/documents`), `--force`, `--yes`, `--dry-run`, `--diff`, `--check` (with `status`), `--quiet`, `--lang <en|pt>`. `--dir=<path>` and `--lang=<en|pt>` work too.
 
 ## License
 

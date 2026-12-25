@@ -21,12 +21,13 @@ class CliError extends Error {
 /** Splits module names into documents and add-ons ("all" = every document + non-optional add-ons). */
 function resolveModules(requested, t) {
   const names = new Set()
-  for (const name of requested) {
+  for (const raw of requested) {
+    const name = raw.toLowerCase()
     if (name === 'all') {
       DOCUMENTS.forEach((d) => names.add(d))
       Object.keys(ADDONS).filter((a) => !ADDONS[a].optional).forEach((a) => names.add(a))
-    } else if (DOCUMENTS.includes(name) || ADDONS[name]) names.add(name)
-    else throw new CliError(t('err.unknownModule', { name }))
+    } else if (DOCUMENTS.includes(name) || Object.hasOwn(ADDONS, name)) names.add(name)
+    else throw new CliError(t('err.unknownModule', { name: raw }))
   }
   return {
     documents: DOCUMENTS.filter((d) => names.has(d)),

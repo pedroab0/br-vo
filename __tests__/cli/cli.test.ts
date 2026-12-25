@@ -34,6 +34,41 @@ describe('br-vo CLI', () => {
       expect(bad.code).toBe(1)
     })
 
+    it('treats names of Object.prototype members as unknown', async () => {
+      const cwd = makeTmp()
+      for (const name of ['constructor', 'toString', '__proto__']) {
+        for (const args of [['add', 'cpf', name], ['add', name], ['add', 'cpf', name.toUpperCase()]]) {
+          const r = await runCli(cwd, args)
+          expect(r.code).toBe(1)
+          expect(r.err).toContain(`Unknown module "${args[args.length - 1]}"`)
+        }
+        expect((await runCli(cwd, [name])).err).toContain(`Unknown command: ${name}`)
+      }
+      expect(fs.readdirSync(cwd)).toEqual([])
+    })
+
+    it('accepts --flag=value only for options that take a value', async () => {
+      const cwd = makeTmp()
+      expect((await runCli(cwd, ['add', 'cpf', '--dir=lib/a=b', '--lang=pt'])).out).toContain('Concluído')
+      expect(fs.existsSync(path.join(cwd, 'lib/a=b/cpf/rules.ts'))).toBe(true)
+      expect((await runCli(cwd, ['add', 'cpf', '--dir=-x'])).code).toBe(0)
+      expect(fs.existsSync(path.join(cwd, '-x/cpf/rules.ts'))).toBe(true)
+      expect((await runCli(cwd, ['add', 'cpf', '--force=x'])).err).toContain('Unknown option: --force=x')
+    })
+
+    it('rejects an empty value, or one that looks like an option', async () => {
+      const cwd = makeTmp()
+      for (const args of [['--dir='], ['--dir', '-x'], ['--dir', '--force']]) {
+        const r = await runCli(cwd, ['add', 'cpf', ...args])
+        expect([r.code, r.err]).toEqual([1, expect.stringContaining('--dir requires a path')])
+      }
+      for (const args of [['--lang='], ['--lang', '-x']]) {
+        const r = await runCli(cwd, ['add', 'cpf', ...args])
+        expect([r.code, r.err]).toEqual([1, expect.stringContaining('--lang requires')])
+      }
+      expect(fs.readdirSync(cwd)).toEqual([])
+    })
+
     it('reports unexpected (non-CliError) failures', async () => {
       const cwd = makeTmp()
       const blocker = path.join(cwd, 'src')
@@ -104,6 +139,15 @@ describe('br-vo CLI', () => {
       await runCli(cwd, ['add', 'all', 'docs', '--dir', 'lib/c'])
       expect(fs.existsSync(path.join(cwd, 'lib/c/cpf/schemas.ts'))).toBe(true)
       expect(fs.existsSync(path.join(cwd, 'lib/c/placa/AGENTS.md'))).toBe(true)
+    })
+
+    it('ignores the case of document and add-on names', async () => {
+      const cwd = makeTmp()
+      expect((await runCli(cwd, ['add', 'CPF', 'Zod'])).code).toBe(0)
+      expect(exists(cwd, 'cpf/schemas.ts')).toBe(true)
+      expect((await runCli(cwd, ['update', 'Cpf', 'ZOD'])).code).toBe(0)
+      expect((await runCli(cwd, ['update', 'ALL'])).code).toBe(0)
+      expect((await runCli(cwd, ['update', 'CNH'])).err).toContain('Not installed: cnh')
     })
 
     it('uses a tsconfig alias in the barrel example', async () => {
