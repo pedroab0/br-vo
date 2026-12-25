@@ -64,6 +64,19 @@ describe('namespace', () => {
     expect(CPF.fromUnknown(undefined).isEmpty()).toBe(true)
   })
 
+  it('fromUnknown() keeps the value of an invalid VO of another kind', () => {
+    const vo = CPF.fromUnknown(CNPJ.create('11222333000182'))
+    expect(vo.value).toBe('11222333000182')
+    expect(vo.isEmpty()).toBe(false)
+  })
+
+  it('fromUnknown() only reads strings, whole numbers and Value Objects', () => {
+    expect(CPF.fromUnknown(52998224725n).value).toBe('52998224725')
+    for (const junk of [529982247.25, -52998224725, NaN, true, {}, { toJSON: 1 }, ['52998224725'], Object.create(null), Symbol('x')]) {
+      expect(CPF.fromUnknown(junk).isEmpty()).toBe(true)
+    }
+  })
+
   it('format() masks complete values, truncates long ones, keeps short ones', () => {
     expect(CPF.format('52998224725')).toBe('529.982.247-25')
     expect(CPF.format('5299822472599')).toBe('529.982.247-25')

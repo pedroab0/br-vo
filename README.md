@@ -48,7 +48,7 @@ cpf.getType()        // 'numeric' ('invalid' when invalid)
 cpf.equals(CPF.create('52998224725')) // true
 JSON.stringify(cpf)  // '"52998224725"'
 
-CPF.fromUnknown(localStorage.getItem('cpf')) // strings, numbers, null or an existing VO
+CPF.fromUnknown(localStorage.getItem('cpf')) // strings, whole numbers or an existing VO; anything else is empty
 CPF.empty()          // empty, invalid VO for default form values
 CPF.is(value)        // type guard; a CNPJ is never a CPF
 
@@ -117,7 +117,7 @@ src/domain/documents/
     schemas.ts             cpfTransformSchema (with the zod add-on)
     AGENTS.md              usage guide for AI agents (with the docs add-on)
     factory/               createCPF, emptyCPF, fromUnknown, isCPF, isValidCPF
-      helpers/             createCPFObject
+      helpers/             createCPFObject, unwrap
     utils/                 format, isFormatted, maskInput, normalize, applyMask
 ```
 

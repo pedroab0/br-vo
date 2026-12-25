@@ -8,6 +8,7 @@
  *
  * @module br-vo/core
  */
+import { unwrap } from './unwrap'
 
 /**
  * Runtime brand. Symbol.for() keeps it equal across realms and bundles.
@@ -59,6 +60,7 @@ export type Document<K extends string, T extends string> = {
   readonly kind: K
   readonly message: string
   create(input: string): DocumentVO<K, T>
+  /** Strings, whole numbers and Value Objects; anything else becomes empty(). */
   fromUnknown(value: unknown): DocumentVO<K, T>
   empty(): DocumentVO<K, T>
   is(value: unknown): value is DocumentVO<K, T>
@@ -124,6 +126,13 @@ export function defineDocument<K extends string, T extends string>(
     return build(value, value ? typeOf(value) : INVALID)
   }
 
+  function fromUnknown(value: unknown): DocumentVO<K, T> {
+    if (is(value)) return value
+    const raw = unwrap(value)
+    const isInteger = (typeof raw === 'number' || typeof raw === 'bigint') && /^\d+$/.test(String(raw))
+    return typeof raw === 'string' || isInteger ? create(String(raw)) : build('', INVALID)
+  }
+
   function format(input: string): string {
     if (!input) return ''
     const value = normalize(input)
@@ -136,7 +145,7 @@ export function defineDocument<K extends string, T extends string>(
     kind: spec.kind,
     message: spec.message,
     create,
-    fromUnknown: (value: unknown) => (is(value) ? value : create(String(value ?? ''))),
+    fromUnknown,
     empty: () => build('', INVALID),
     is,
     isValid: (input: string) => typeOf(normalize(input)) !== INVALID,

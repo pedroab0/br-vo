@@ -110,6 +110,13 @@ describe.each(DOCUMENTS as string[])('generated %s', (doc) => {
     expect(ours.is(theirs.create(raw))).toBe(false)
     expect(ours.fromUnknown(vo)).toBe(vo)
     expect(snapshot(ours.fromUnknown(null))).toEqual(snapshot(ours.empty()))
+    const bad = CASES[name]!.invalid[0]!
+    expect(snapshot(ours.fromUnknown(theirs.create(bad)))).toEqual(snapshot(ours.create(bad)))
+    expect(snapshot(theirs.fromUnknown(ours.create(bad)))).toEqual(snapshot(theirs.create(bad)))
+    const number = Number(vo.value) // NaN for documents with letters
+    for (const input of [number, number + 0.5, -number, BigInt(12), true, {}, { toJSON: 1 }, [raw], undefined]) {
+      expect([input, snapshot(ours.fromUnknown(input))]).toEqual([input, snapshot(theirs.fromUnknown(input))])
+    }
     expect(vo.equals(ours.create(raw))).toBe(true)
     expect(vo.equals(ours.empty())).toBe(false)
     expect(JSON.stringify({ vo })).toBe(JSON.stringify({ vo: vo.value }))

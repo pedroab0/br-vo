@@ -5,7 +5,7 @@ This directory contains the immutable, branded __DOC__ Value Object. Document-sp
 ## 1. Creation
 Always create __DOC__ Value Objects through the factory functions. Never build plain objects or use classes.
 - `__DOC__.create(raw)`: normalizes and validates.
-- `__DOC__.fromUnknown(value)`: deserializes strings, numbers, null or an existing Value Object.
+- `__DOC__.fromUnknown(value)`: deserializes strings, whole numbers or an existing Value Object; anything else becomes empty.
 - `__DOC__.empty()`: empty, invalid state (e.g. default form values).
 
 ## 2. API
