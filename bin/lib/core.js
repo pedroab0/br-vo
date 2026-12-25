@@ -104,8 +104,8 @@ function buildIndex({ documents, addons }, importPath = './documents') {
 /** Removes comments and trailing commas so tsconfig.json can be JSON.parsed. */
 function parseJsonc(text) {
   const clean = text
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/^\s*\/\/.*$/gm, '')
+    // Strings are matched first and kept: "@/*" and "**/*.ts" are not comments.
+    .replace(/("(?:\\.|[^"\\])*")|\/\/.*$|\/\*[\s\S]*?\*\//gm, (_, string) => string || '')
     .replace(/,(\s*[}\]])/g, '$1')
   return JSON.parse(clean)
 }

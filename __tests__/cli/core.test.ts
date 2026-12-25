@@ -85,6 +85,19 @@ describe('deriveImportPath', () => {
     expect(core.deriveImportPath(cwd, path.join(cwd, 'src'))).toBe('@/')
   })
 
+  it('reads globs and URLs inside strings as text, not comments', () => {
+    const cwd = makeTmp()
+    fs.writeFileSync(
+      path.join(cwd, 'tsconfig.json'),
+      `{
+        "$schema": "https://json.schemastore.org/tsconfig", // trailing comment
+        /* block */ "compilerOptions": { "paths": { "@/*": ["./src/*"] } },
+        "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx"]
+      }`
+    )
+    expect(core.deriveImportPath(cwd, path.join(cwd, 'src/domain'))).toBe('@/domain')
+  })
+
   it('falls back to a relative path without a usable alias', () => {
     const cwd = makeTmp()
     const target = path.join(cwd, 'lib/cnpj')
