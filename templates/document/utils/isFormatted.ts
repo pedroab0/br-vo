@@ -4,7 +4,7 @@
  * @module domain/documents/__doc__/utils/isFormatted
  */
 
-import { __DOC___LENGTH } from '../rules'
+import { __DOC___ALPHANUMERIC, __DOC___LENGTH } from '../rules'
 import { format } from './format'
 import { normalize } from './normalize'
 
@@ -13,7 +13,9 @@ import { normalize } from './normalize'
  * Checks the layout only, not the check digits. Letter case is ignored.
  */
 export function isFormatted(input: string): boolean {
-  if (!input) return false
+  const normalized = normalize(input)
+  if (normalized.length !== __DOC___LENGTH) return false
+  if (!__DOC___ALPHANUMERIC && /\D/.test(normalized)) return false
 
-  return normalize(input).length === __DOC___LENGTH && format(input) === input.toUpperCase()
+  return format(input) === input.toUpperCase()
 }

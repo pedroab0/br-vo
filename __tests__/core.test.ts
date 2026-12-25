@@ -111,6 +111,7 @@ describe('namespace', () => {
     expect(CPF.isFormatted('52998224725')).toBe(false)
     expect(CPF.isFormatted('529.982.247')).toBe(false)
     expect(CPF.isFormatted('')).toBe(false)
+    expect(CPF.isFormatted('ABC.DEF.GHI-JK')).toBe(false)
     expect(CNPJ.isFormatted('12.abc.345/01de-35')).toBe(true)
     expect(PLACA.isFormatted('abc-1234')).toBe(true)
   })

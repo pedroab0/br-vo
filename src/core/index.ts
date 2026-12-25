@@ -167,8 +167,11 @@ export function defineDocument<K extends string, T extends string>(
     is,
     isValid: (input: string) => typeOf(completeZeros(normalize(input))) !== INVALID,
     format,
-    isFormatted: (input: string) =>
-      Boolean(input) && normalize(input).length === spec.length && format(input) === input.toUpperCase(),
+    isFormatted(input: string) {
+      const value = normalize(input)
+      if (value.length !== spec.length || (!spec.alphanumeric && /\D/.test(value))) return false
+      return format(input) === input.toUpperCase()
+    },
     maskInput(input: string) {
       const chars = normalize(input)
         .replace(spec.alphanumeric ? /[^A-Z0-9]/g : /\D/g, '')
