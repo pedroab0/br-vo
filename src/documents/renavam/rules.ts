@@ -3,13 +3,13 @@
  * This is the only RENAVAM-specific file; the rest of the Value Object is the
  * same for every document.
  *
- * @module br-vo/renavam/rules
+ * @module documents/renavam/rules
  */
 
 /** Length of the normalized value. Old 9-digit numbers must be left-padded with '00'. */
 export const RENAVAM_LENGTH = 11
 
-/** RENAVAMs issued before 2013 have 9 digits; missing leading zeros are restored from this length on. */
+/** RENAVAMs issued before April 2013 have 9 digits; missing leading zeros are restored from this length on. */
 export const RENAVAM_MIN_LENGTH = 9
 
 /** Display mask: '#' is one character. RENAVAM has no separators. */
@@ -33,7 +33,7 @@ const WEIGHTS = [3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
 /**
  * Validates a normalized RENAVAM (11 digits).
  *
- * Algorithm (DENATRAN), mod 11:
+ * Algorithm (Portaria DENATRAN 27/2013), mod 11:
  * 1. digits 1-10 × weights 3,2,9,8,7,6,5,4,3,2
  * 2. check digit = (sum × 10) % 11; 10 → 0
  * Repeated sequences are rejected.

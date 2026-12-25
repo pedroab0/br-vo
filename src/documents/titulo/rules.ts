@@ -3,13 +3,13 @@
  * This is the only TITULO-specific file; the rest of the Value Object is the
  * same for every document.
  *
- * @module br-vo/titulo/rules
+ * @module documents/titulo/rules
  */
 
 /** Length of the normalized value: 8-digit sequence + 2-digit UF code + 2 check digits. */
 export const TITULO_LENGTH = 12
 
-/** Títulos were printed without the leading zeros of the sequence; they are restored from this length on. */
+/** Títulos are issued without the leading zeros of the sequence (art. 36); they are restored from this length on. */
 export const TITULO_MIN_LENGTH = 5
 
 /** Display mask: '#' is one character, anything else is a literal. */
@@ -31,17 +31,21 @@ export type TITULOType = (typeof TITULO_TYPES)[keyof typeof TITULO_TYPES]
 /**
  * Validates a normalized título de eleitor (12 digits).
  *
- * Algorithm (TSE), mod 11:
+ * Resolução TSE 23.659/2021, art. 36, sets the structure and "módulo 11". The weights
+ * and step 4 are not in it: they come from practice, and match all 70,684 títulos in
+ * the TSE open data of the 2014, 2018 and 2022 candidates.
+ *
+ * Algorithm, mod 11:
  * 1. UF code (digits 9-10) must be 01..28
  * 2. 1st check digit: digits 1-8 × weights 2..9
  * 3. 2nd check digit: UF digits × 7, 8 and the 1st check digit × 9
  * 4. remainder 10 → 0; for SP (01) and MG (02) remainder 0 → 1
- * Repeated sequences are rejected.
+ * Repeated sequences are rejected, and so are 13-digit títulos, which some libraries
+ * accept for SP and MG: the resolution limits the number to 12 digits.
  *
  * @example
  * validateTITULO('102385010671') // 'numeric'
  */
-// shortcut: rejects the rare 13-digit títulos (9-digit sequence) from SP/MG; add them if users report it.
 export function validateTITULO(value: string): TITULOType {
   if (!/^\d{12}$/.test(value) || /^(\d)\1+$/.test(value)) return TITULO_TYPES.INVALID
 

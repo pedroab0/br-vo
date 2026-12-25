@@ -3,7 +3,7 @@
  * This is the only PIS-specific file; the rest of the Value Object is the same
  * for every document.
  *
- * @module br-vo/pis/rules
+ * @module documents/pis/rules
  */
 
 /** Length of the normalized value (no mask). */

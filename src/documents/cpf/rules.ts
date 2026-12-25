@@ -3,7 +3,7 @@
  * This is the only CPF-specific file; the rest of the Value Object is the same
  * for every document.
  *
- * @module br-vo/cpf/rules
+ * @module documents/cpf/rules
  */
 
 /** Length of the normalized value (no mask). */

@@ -14,7 +14,8 @@ type Mask = string | ((value: string) => string)
  * character follows it, so partial values never end with a separator.
  *
  * @param chars - Normalized characters (may be partial)
- * @param mask - Defaults to __DOC___MASK; a function receives the characters
+ * @param mask - Leave the default. It is a parameter so its type covers both kinds of
+ *   mask: a fixed one or a function that receives the characters
  */
 export function applyMask(chars: string, mask: Mask = __DOC___MASK): string {
   const pattern = typeof mask === 'function' ? mask(chars) : mask

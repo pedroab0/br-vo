@@ -21,6 +21,8 @@ Always create __DOC__ Value Objects through the factory functions. Never build p
 `__DOC__.isValid(raw)`, `__DOC__.format(raw)`, `__DOC__.isFormatted(raw)`, `__DOC__.maskInput(raw)` (progressive mask for inputs), `__DOC__.normalize(raw)`.
 
 ## 4. Zod
+Only with the zod add-on, i.e. when this directory has `schemas.ts`.
+
 `__doc__TransformSchema(message?, notRequired?)` from `./schemas` validates and transforms into the Value Object. With `notRequired: true`, blank input ('', spaces, an unfilled mask, null, undefined) becomes `__DOC__.empty()`; otherwise the output type is `Valid__DOC__`. Accepts strings and Value Objects; numbers are rejected.
 
 ## 5. Changing the rules

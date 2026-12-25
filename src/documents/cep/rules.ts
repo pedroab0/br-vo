@@ -4,7 +4,7 @@
  * CEP exists. This is the only CEP-specific file; the rest of the Value Object
  * is the same for every document.
  *
- * @module br-vo/cep/rules
+ * @module documents/cep/rules
  */
 
 /** Length of the normalized value (no mask). */

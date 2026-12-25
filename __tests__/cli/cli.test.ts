@@ -150,6 +150,14 @@ describe('br-vo CLI', () => {
       expect((await runCli(cwd, ['update', 'CNH'])).err).toContain('Not installed: cnh')
     })
 
+    it('writes an AGENTS.md that stays valid when zod is added later', async () => {
+      const cwd = makeTmp()
+      await runCli(cwd, ['add', 'cpf', 'docs'])
+      expect(read(cwd, 'cpf/AGENTS.md')).toContain('Only with the zod add-on')
+      expect((await runCli(cwd, ['add', 'zod'])).out).toContain('= cpf/AGENTS.md (unchanged)')
+      expect((await runCli(cwd, ['status', '--check'])).code).toBe(0)
+    })
+
     it('uses a tsconfig alias in the barrel example', async () => {
       const cwd = makeTmp()
       fs.writeFileSync(

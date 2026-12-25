@@ -4,7 +4,7 @@
  * validation is structural. This is the only PLACA-specific file; the rest of
  * the Value Object is the same for every document.
  *
- * @module br-vo/placa/rules
+ * @module documents/placa/rules
  */
 
 /** Length of the normalized value (no mask). */

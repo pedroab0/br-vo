@@ -4,7 +4,7 @@
  * This is the only CNPJ-specific file; the rest of the Value Object is the same
  * for every document.
  *
- * @module br-vo/cnpj/rules
+ * @module documents/cnpj/rules
  */
 
 /** Length of the normalized value (no mask). */
