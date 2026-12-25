@@ -21,3 +21,4 @@ First release.
 
 ### Known limitations
 - The generated code does not compile in ESM projects with `moduleResolution: nodenext`; use the npm package there.
+- With zod 3, `z.input` of the schemas in `br-vo/zod` is the document type instead of the raw input.

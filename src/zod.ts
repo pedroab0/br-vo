@@ -32,7 +32,7 @@ export function transformSchema<K extends string, T extends string, NotRequired 
   message: string = doc.message,
   notRequired?: NotRequired
 ): z.ZodType<Output<K, T, NotRequired>> {
-  return z
+  const schema = z
     .preprocess((input) => unwrap(input) ?? '', z.string())
     .superRefine((raw, ctx) => {
       const blank = doc.normalize(raw) === ''
@@ -40,6 +40,9 @@ export function transformSchema<K extends string, T extends string, NotRequired 
       if (!blank && !doc.isValid(raw)) ctx.addIssue({ code: 'custom', message })
     })
     .transform((raw) => doc.create(raw) as Output<K, T, NotRequired>)
+
+  // Cast: a zod 3 ZodType also states the input type, which is not the document.
+  return schema as z.ZodType<Output<K, T, NotRequired>>
 }
 
 /*
