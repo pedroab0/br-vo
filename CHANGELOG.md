@@ -13,7 +13,7 @@ First release.
 - `ValidCPF`, `ValidCNPJ`, ... types: `isValid()` narrows to them, so a function can require a valid document.
 - `defineDocument` to build new documents with the same API.
 - Old 9-digit RENAVAMs and títulos printed without leading zeros are completed with zeros when that makes them valid.
-- CNS validation follows the rule published by the ANS.
+- CNS validation and types follow the ANS: numbers starting with 7 are `definitive`, like those starting with 1 and 2.
 - `br-vo/zod`: `transformSchema(document, message?, notRequired?)` and one schema per document (`cpfTransformSchema`, ...). Compatible with zod 3.23.8+ and 4 (`zod` is an optional peer dependency).
 - npm package with ESM/CJS builds and types for both.
 - shadcn-style CLI (`npx br-vo`): `add`, `update`, `status [--check]`, `list`. It generates one plain TypeScript folder per document, with optional `zod` and `docs` add-ons, in English or Portuguese. Files that differ from the package are never overwritten without a confirmation, `--yes` or `--force`.

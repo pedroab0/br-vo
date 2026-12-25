@@ -10,7 +10,7 @@ Immutable, branded **Value Objects for Brazilian documents**, with zero runtime 
 | `RENAVAM` | RENAVAM, including the old 9-digit ones | `numeric` | ✓ |
 | `PIS` | PIS / PASEP / NIT / NIS | `numeric` | ✓ |
 | `TITULO` | Título de eleitor | `numeric` | ✓ (includes the SP/MG rule) |
-| `CNS` | Cartão Nacional de Saúde (SUS) | `definitive`, `provisional` | ✓ (same rule as the ANS) |
+| `CNS` | Cartão Nacional de Saúde (SUS) | `definitive` (starts with 1, 2 or 7), `provisional` | ✓ (same rule as the ANS) |
 | `CEP` | CEP | `numeric` | structural only |
 | `PLACA` | Vehicle plate | `old`, `mercosul` | structural only |
 

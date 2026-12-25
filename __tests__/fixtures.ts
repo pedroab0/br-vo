@@ -69,7 +69,7 @@ export const CASES: Record<string, Case> = {
   CNS: {
     valid: [
       ['898 0010 0001 0009', '898 0010 0001 0009', 'provisional'],
-      ['769264214475496', '769 2642 1447 5496', 'provisional'],
+      ['769264214475496', '769 2642 1447 5496', 'definitive'], // 7 is definitive for the ANS
       ['588639454434233', '588 6394 5443 4233', 'provisional'], // the ANS accepts any first digit
       ['123456789010000', '123 4567 8901 0000', 'definitive'],
       ['238998412588292', '238 9984 1258 8292', 'definitive'],

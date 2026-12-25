@@ -37,7 +37,8 @@ const WEIGHTS = [15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1]
  * Validates a normalized CNS (15 digits) like the ANS does (SIB-XML algorithms).
  *
  * Σ digit × weight (15..1) must be a multiple of 11, and the number is not all zeros.
- * Starting with 1 or 2 it is 'definitive', otherwise 'provisional'.
+ * Starting with 1, 2 or 7 it is 'definitive', otherwise 'provisional'. DATASUS groups 7
+ * with the provisional numbers, but the ANS calls every number starting with 7 definitive.
  *
  * The ANS also tries the DATASUS formula for definitive numbers (first 11 digits
  * + '000' or '001' + check digit). It is not repeated here: every number that
@@ -54,5 +55,5 @@ export function validateCNS(value: string): CNSType {
   const sum = WEIGHTS.reduce((acc, weight, i) => acc + (digits[i] ?? 0) * weight, 0)
   if (sum % 11 !== 0) return CNS_TYPES.INVALID
 
-  return /^[12]/.test(value) ? CNS_TYPES.DEFINITIVE : CNS_TYPES.PROVISIONAL
+  return /^[127]/.test(value) ? CNS_TYPES.DEFINITIVE : CNS_TYPES.PROVISIONAL
 }
