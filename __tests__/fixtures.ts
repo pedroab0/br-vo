@@ -44,12 +44,13 @@ export const CASES: Record<string, Case> = {
       ['85986360570', '85986360570', 'numeric'], // remainder 10
       ['566335816', '00566335816', 'numeric'], // issued before 2013: 9 digits
     ],
-    invalid: ['63977168581', '00000000000', '639771685', '56633581', '19'],
+    invalid: ['63977168581', '00000000000', '639771685', '56633581', '10000003', '19'] /* 10000003: right digit, but only 8 digits */,
   },
   PIS: {
     valid: [
       ['120.56412.54-5', '120.56412.54-5', 'numeric'],
       ['12345670080', '123.45670.08-0', 'numeric'], // remainder 1
+      ['11234567800', '112.34567.80-0', 'numeric'], // starts with a repeated digit
       ['12147017029', '121.47017.02-9', 'numeric'], // remainder 2
     ],
     invalid: ['12056412547', '11111111111', '00000000000'],
@@ -60,11 +61,12 @@ export const CASES: Record<string, Case> = {
       ['326748830116', '3267 4883 0116', 'numeric'], // SP: remainder 0 becomes 1
       ['001801570213', '0018 0157 0213', 'numeric'], // MG: remainder 0 becomes 1
       ['1801570213', '0018 0157 0213', 'numeric'], // the same, printed without leading zeros
+      ['10191', '0000 0001 0191', 'numeric'], // shortest accepted: 5 digits
       ['120083760604', '1200 8376 0604', 'numeric'], // other UF: remainder 0 stays 0
       ['233204132801', '2332 0413 2801', 'numeric'], // UF 28, remainder 10
       ['338319731953', '3383 1973 1953', 'numeric'],
     ],
-    invalid: ['0019', '102385010672', '326748830108', '123456782900', '123456780000', '102385012976'], // last: UF 29, right DVs
+    invalid: ['0019', '102385010672', '326748830108', '123456782900', '123456780000', '123456780094', '102385012976'], // last two: UF 00 and 29, right DVs
   },
   CNS: {
     valid: [
@@ -73,6 +75,7 @@ export const CASES: Record<string, Case> = {
       ['588639454434233', '588 6394 5443 4233', 'provisional'], // the ANS accepts any first digit
       ['123456789010000', '123 4567 8901 0000', 'definitive'],
       ['238998412588292', '238 9984 1258 8292', 'definitive'],
+      ['012345678901002', '012 3456 7890 1002', 'provisional'], // starts with 0
       ['100000000060018', '100 0000 0006 0018', 'definitive'], // DATASUS formula, '001' suffix
       ['123456789010019', '123 4567 8901 0019', 'definitive'], // fails the DATASUS formula, but the ANS accepts it
     ],

@@ -120,6 +120,7 @@ describe.each(DOCUMENTS as string[])('generated %s', (doc) => {
     }
     expect(vo.equals(ours.create(raw))).toBe(true)
     expect(vo.equals(ours.empty())).toBe(false)
+    expect(vo.equals(theirs.create(raw))).toBe(false)
     expect(JSON.stringify({ vo })).toBe(JSON.stringify({ vo: vo.value }))
   })
 
@@ -145,6 +146,9 @@ describe.each(DOCUMENTS as string[])('generated %s', (doc) => {
   it('writes AGENTS.md without leftover placeholders', () => {
     const files = core.walk(path.join(OUT, doc)).map((f: string) => fs.readFileSync(path.join(OUT, doc, f), 'utf8'))
     expect(files.some((c: string) => /__doc__|__DOC__/.test(c))).toBe(false)
-    expect(fs.readFileSync(path.join(OUT, doc, 'AGENTS.md'), 'utf8')).toContain(`${name}.create(raw)`)
+    const guide = fs.readFileSync(path.join(OUT, doc, 'AGENTS.md'), 'utf8')
+    expect(guide).toContain(`${name}.create(raw)`)
+    const targets: Record<string, object> = { [name]: ours, [doc]: ours.empty() }
+    for (const [, target, method] of guide.matchAll(/`(\w+)\.(\w+)\(/g)) expect(targets[target!]).toHaveProperty(method!)
   })
 })

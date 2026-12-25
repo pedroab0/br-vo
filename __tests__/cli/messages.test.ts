@@ -8,6 +8,11 @@ describe('CLI messages', () => {
     expect(Object.keys(MESSAGES.pt).sort()).toEqual(Object.keys(MESSAGES.en).sort())
   })
 
+  it('has the same {placeholders} in every language', () => {
+    const vars = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort()
+    for (const key of Object.keys(MESSAGES.en)) expect([key, vars(MESSAGES.pt[key])]).toEqual([key, vars(MESSAGES.en[key])])
+  })
+
   it('detects language from explicit value and env', () => {
     expect(detectLang('pt', {})).toBe('pt')
     expect(detectLang('xx', {})).toBe('en')

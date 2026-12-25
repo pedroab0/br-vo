@@ -19,6 +19,8 @@ describe('Value Object', () => {
   it('is frozen and branded with its kind', () => {
     expect(Object.isFrozen(cpf)).toBe(true)
     expect(cpf[DOCUMENT_BRAND]).toBe('cpf')
+    expect(DOCUMENT_BRAND).toBe(Symbol.for('@br-vo/document')) // shared by the ESM and CJS builds
+    expect(Object.isFrozen(CPF)).toBe(true)
   })
 
   it('compares by value and by kind', () => {
@@ -115,6 +117,12 @@ describe('namespace', () => {
     expect(CPF.isFormatted('ABC.DEF.GHI-JK')).toBe(false)
     expect(CNPJ.isFormatted('12.abc.345/01de-35')).toBe(true)
     expect(PLACA.isFormatted('abc-1234')).toBe(true)
+  })
+
+  it('takes linear time on long hostile input', () => {
+    const start = performance.now()
+    for (const text of ['.'.repeat(3e5) + '1', '1'.repeat(3e5) + '.', '1.'.repeat(15e4)]) CPF.create(text)
+    expect(performance.now() - start).toBeLessThan(1000) // about 10 ms; quadratic code takes many seconds
   })
 
   it('normalize() strips everything but letters and digits', () => {
