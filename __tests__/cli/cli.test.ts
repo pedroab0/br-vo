@@ -3,7 +3,7 @@
  */
 import fs from 'fs'
 import path from 'path'
-import { spawnSync } from 'child_process'
+import { spawn, spawnSync } from 'child_process'
 import { makeTmp, runCli } from './helpers'
 
 const DEST = 'src/domain/documents'
@@ -434,6 +434,23 @@ describe('br-vo CLI', () => {
       expect(r.err).toContain('Not installed: cnh')
       expect((await runCli(cwd, ['update', 'all'])).code).toBe(0)
       expect(exists(cwd, 'cnh')).toBe(false)
+    })
+
+    it('writes all of a long output to a slow pipe', async () => {
+      const cwd = makeTmp()
+      await runCli(cwd, ['add', 'all'])
+      for (const file of fs.readdirSync(path.join(cwd, DEST), { recursive: true }) as string[]) {
+        if (/\/.+\.ts$|\\.+\.ts$/.test(file)) {
+          fs.writeFileSync(path.join(cwd, DEST, file), read(cwd, file).replace(/^/gm, ' '))
+        }
+      }
+      const child = spawn(process.execPath, [path.resolve(__dirname, '../../bin/cli.js'), 'update', '--diff', '--lang', 'en'], { cwd })
+      await new Promise((resolve) => setTimeout(resolve, 700))
+      let out = ''
+      child.stdout.on('data', (chunk) => (out += chunk))
+      await new Promise((resolve) => child.on('close', resolve))
+      expect(out.length).toBeGreaterThan(100_000)
+      expect(out).toContain('Nothing was changed on disk')
     })
 
     it('works as a real process', () => {

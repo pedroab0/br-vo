@@ -334,7 +334,10 @@ async function run(argv, io = defaultIO()) {
 }
 
 if (require.main === module) {
-  run(process.argv.slice(2)).then((code) => process.exit(code))
+  // Not process.exit(): it would cut off output still being written to a pipe.
+  run(process.argv.slice(2)).then((code) => {
+    process.exitCode = code
+  })
 }
 
 module.exports = { run, parseArgs, defaultIO, DEFAULT_DIR }
