@@ -1,7 +1,7 @@
 /**
  * @fileoverview Behavior shared by every document, exercised through CPF/CNPJ.
  */
-import { CNPJ, CPF, DOCUMENT_BRAND, applyMask, defineDocument, normalize } from '../src'
+import { CNPJ, CPF, DOCUMENT_BRAND, PLACA, applyMask, defineDocument, normalize } from '../src'
 
 describe('Value Object', () => {
   const cpf = CPF.create('529.982.247-25')
@@ -77,6 +77,8 @@ describe('namespace', () => {
     expect(CPF.isFormatted('52998224725')).toBe(false)
     expect(CPF.isFormatted('529.982.247')).toBe(false)
     expect(CPF.isFormatted('')).toBe(false)
+    expect(CNPJ.isFormatted('12.abc.345/01de-35')).toBe(true)
+    expect(PLACA.isFormatted('abc-1234')).toBe(true)
   })
 
   it('normalize() strips everything but letters and digits', () => {

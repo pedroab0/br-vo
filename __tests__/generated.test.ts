@@ -60,7 +60,7 @@ function inputs(name: string, length: number): string[] {
     random(n, chars.slice(0, 10)),
     random(n, chars),
   ])
-  return ['', '   ', '-./', ...valid.flatMap(([raw, formatted]) => [raw, formatted, raw.toLowerCase()]), ...invalid, ...generated]
+  return ['', '   ', '-./', ...valid.flatMap(([raw, formatted]) => [raw, formatted, formatted.toLowerCase()]), ...invalid, ...generated]
 }
 
 const snapshot = (vo: VO) => ({

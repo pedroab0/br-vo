@@ -10,10 +10,10 @@ import { normalize } from './normalize'
 
 /**
  * True when the string is a complete value with the mask already applied.
- * Checks the layout only, not the check digits.
+ * Checks the layout only, not the check digits. Letter case is ignored.
  */
 export function isFormatted(input: string): boolean {
   if (!input) return false
 
-  return normalize(input).length === __DOC___LENGTH && format(input) === input
+  return normalize(input).length === __DOC___LENGTH && format(input) === input.toUpperCase()
 }
