@@ -150,6 +150,17 @@ describe('br-vo CLI', () => {
       expect((await runCli(cwd, ['update', 'CNH'])).err).toContain('Not installed: cnh')
     })
 
+    it('adds an add-on to every installed document, keeping their edits', async () => {
+      const cwd = makeTmp()
+      await runCli(cwd, ['add', 'cnpj'])
+      fs.appendFileSync(path.join(cwd, DEST, 'cnpj/rules.ts'), '// mine\n')
+      expect((await runCli(cwd, ['add', 'cpf', 'zod', '--force'])).code).toBe(0)
+      expect(read(cwd, 'cnpj/rules.ts')).toContain('// mine')
+      const targets = [...read(cwd, 'index.ts').matchAll(/^export .* from "\.\/(.+)"/gm)].map((m) => m[1]!)
+      expect(targets).toEqual(['cpf', 'cnpj', 'cpf/schemas', 'cnpj/schemas'])
+      for (const target of targets) expect(exists(cwd, target) || exists(cwd, `${target}.ts`)).toBe(true)
+    })
+
     it('writes an AGENTS.md that stays valid when zod is added later', async () => {
       const cwd = makeTmp()
       await runCli(cwd, ['add', 'cpf', 'docs'])
@@ -391,6 +402,28 @@ describe('br-vo CLI', () => {
       expect(r.code).toBe(0)
       expect(r.out).toContain('-// mine')
       expect(read(cwd, 'cpf/rules.ts')).toContain('// mine')
+    })
+
+    it('restores any single missing file', async () => {
+      const cwd = makeTmp()
+      await runCli(cwd, ['add', 'cpf', 'cnpj', 'zod', 'docs'])
+      const files = (fs.readdirSync(path.join(cwd, DEST), { recursive: true }) as string[]).filter((f) => /^(cpf.*|index)\.\w+$/.test(f))
+      expect(files.length).toBeGreaterThan(15)
+      for (const file of files) {
+        fs.rmSync(path.join(cwd, DEST, file))
+        expect([file, (await runCli(cwd, ['status', '--check'])).code]).toEqual([file, 1])
+        expect([file, (await runCli(cwd, ['update'])).code]).toEqual([file, 0])
+        expect([file, (await runCli(cwd, ['status', '--check'])).code]).toEqual([file, 0])
+      }
+    })
+
+    it('leaves a folder that br-vo did not write alone', async () => {
+      const cwd = makeTmp()
+      fs.mkdirSync(path.join(cwd, DEST, 'cpf'), { recursive: true })
+      fs.writeFileSync(path.join(cwd, DEST, 'cpf/index.ts'), 'export const mine = 1\n')
+      await runCli(cwd, ['add', 'cnpj', 'zod'])
+      expect(fs.readdirSync(path.join(cwd, DEST, 'cpf'))).toEqual(['index.ts'])
+      expect(read(cwd, 'index.ts')).not.toContain('./cpf')
     })
 
     it('refuses documents that are not installed; "all" means the installed ones', async () => {

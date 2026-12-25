@@ -44,11 +44,12 @@ function walk(dir, rel = '') {
   })
 }
 
+const fill = (doc, text) => text.replace(/__DOC__/g, doc.toUpperCase()).replace(/__doc__/g, doc)
+
 /** Renders the files of one document: its rules.ts plus the templates with __DOC__/__doc__ filled in. */
 function render(doc, addons, t) {
   const rules = path.join(RULES_DIR, doc, RULES_FILE)
   if (!fs.existsSync(rules)) throw new CliError(t('err.sourceMissing', { path: rules }))
-  const fill = (s) => s.replace(/__DOC__/g, doc.toUpperCase()).replace(/__doc__/g, doc)
   const skipped = Object.keys(ADDONS)
     .filter((a) => !addons.includes(a))
     .flatMap((a) => ADDONS[a].files)
@@ -56,8 +57,8 @@ function render(doc, addons, t) {
   return [
     { rel: `${doc}/${RULES_FILE}`, content: fs.readFileSync(rules, 'utf8') },
     ...templates.map((rel) => ({
-      rel: `${doc}/${fill(rel)}`,
-      content: fill(fs.readFileSync(path.join(TEMPLATE_DIR, rel), 'utf8')),
+      rel: `${doc}/${fill(doc, rel)}`,
+      content: fill(doc, fs.readFileSync(path.join(TEMPLATE_DIR, rel), 'utf8')),
     })),
   ]
 }
@@ -77,9 +78,25 @@ function plan(documents, addons, targetDir, t) {
   )
 }
 
-/** Documents (rules.ts present) and add-ons (files present in some installed document) in targetDir. */
+/**
+ * Either file marks a document as installed, so "update" can restore the other. A folder
+ * without both is not ours: an index.ts or types.ts there may be the user's own code.
+ */
+const MARKER_FILES = [RULES_FILE, 'factory/create__DOC__.ts']
+
+/** Add-on files missing in installed documents: an add-on covers all of them, and index.ts exports it. */
+function missingAddonFiles(documents, addons, targetDir, t) {
+  const names = addons.flatMap((a) => ADDONS[a].files)
+  return plan(documents, addons, targetDir, t).filter(
+    (f) => f.status === 'new' && names.includes(f.rel.slice(f.module.length + 1))
+  )
+}
+
+/** Documents and add-ons (files present in some installed document) in targetDir. */
 function installedModules(targetDir) {
-  const documents = DOCUMENTS.filter((d) => fs.existsSync(path.join(targetDir, d, RULES_FILE)))
+  const documents = DOCUMENTS.filter((d) =>
+    MARKER_FILES.some((f) => fs.existsSync(path.join(targetDir, d, fill(d, f))))
+  )
   const addons = Object.keys(ADDONS).filter((a) =>
     documents.some((d) => ADDONS[a].files.every((f) => fs.existsSync(path.join(targetDir, d, f))))
   )
@@ -105,10 +122,10 @@ function buildIndex({ documents, addons }, importPath = './documents') {
   return lines.join('\n') + '\n'
 }
 
-/** True when a generated index.ts does not export exactly what is installed (a customized one is ignored). */
+/** True when index.ts is missing or, if generated, does not export exactly what is installed (a customized one is ignored). */
 function isIndexStale(targetDir) {
   const indexPath = path.join(targetDir, 'index.ts')
-  if (!fs.existsSync(indexPath)) return false
+  if (!fs.existsSync(indexPath)) return true
   const current = fs.readFileSync(indexPath, 'utf8')
   const exportsOf = (text) => toLF(text).split('\n').filter((line) => line.startsWith('export ')).join('\n')
   return (
@@ -180,6 +197,7 @@ module.exports = {
   render,
   plan,
   installedModules,
+  missingAddonFiles,
   buildIndex,
   isIndexStale,
   parseJsonc,

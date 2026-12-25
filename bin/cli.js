@@ -161,7 +161,11 @@ async function addModules(requested, opts, ctx, io, extra = {}) {
   const addons = union(Object.keys(ADDONS), current.addons, selected.addons)
   const dry = Boolean(opts.dryRun || opts.diff)
   const force = Boolean(opts.force || extra.force)
-  const files = core.plan(documents, addons, targetDir, t)
+  const others = current.documents.filter((d) => !documents.includes(d))
+  const files = [
+    ...core.plan(documents, addons, targetDir, t),
+    ...core.missingAddonFiles(others, addons, targetDir, t),
+  ]
   const tag = opts.diff ? t('tag.diff') : opts.dryRun ? t('tag.dry') : ''
   const modules = [...documents, ...addons]
 
@@ -238,17 +242,16 @@ function showStatus(opts, ctx, io) {
   const { t, c, say } = ctx
   const targetDir = path.resolve(io.cwd, opts.dir)
   say(`\n${c.bold(t('status.header', { dir: targetDir }))}\n`)
-  const { addons } = core.installedModules(targetDir)
-  let anyInstalled = false
+  const { documents, addons } = core.installedModules(targetDir)
+  const anyInstalled = documents.length > 0
   let diverged = false
   for (const name of DOCUMENTS) {
     const files = core.plan([name], addons, targetDir, t)
     const present = files.filter((f) => f.status !== 'new')
-    const state = !present.length ? 'none' : present.length === files.length ? 'installed' : 'partial'
+    const state = !documents.includes(name) ? 'none' : present.length === files.length ? 'installed' : 'partial'
     const label = t(`status.${state}`)
     say(`  ${name.padEnd(8)} ${state === 'installed' ? c.green(label) : state === 'none' ? c.dim(label) : c.yellow(label)}`)
     if (state === 'none') continue
-    anyInstalled = true
     for (const f of files) {
       if (f.status === 'modified') say(c.yellow(`    ~ ${f.rel} (${t('status.modified')})`))
       if (f.status === 'new') say(c.red(`    - ${f.rel} (${t('status.missing')})`))
