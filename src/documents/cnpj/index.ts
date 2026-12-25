@@ -2,7 +2,7 @@
  * @fileoverview CNPJ namespace, built by the generic factory from ./rules.
  * @module br-vo/cnpj
  */
-import { defineDocument, type DocumentVO } from '../../core'
+import { defineDocument, type DocumentVO, type ValidDocumentVO } from '../../core'
 import { CNPJ_ALPHANUMERIC, CNPJ_LENGTH, CNPJ_MASK, CNPJ_MESSAGE, CNPJ_MIN_LENGTH, validateCNPJ, type CNPJType } from './rules'
 
 export { CNPJ_TYPES, type CNPJType } from './rules'
@@ -18,3 +18,4 @@ export const CNPJ = defineDocument({
 })
 
 export type CNPJValueObject = DocumentVO<'cnpj', Exclude<CNPJType, 'invalid'>>
+export type ValidCNPJ = ValidDocumentVO<'cnpj', Exclude<CNPJType, 'invalid'>>

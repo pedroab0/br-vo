@@ -14,7 +14,8 @@ Always create __DOC__ Value Objects through the factory functions. Never build p
 - `__doc__.valid` / `__doc__.isValid()`, `__doc__.isEmpty()`.
 - `__doc__.getFormatted()` / `__doc__.toString()`: masked value, `''` when invalid.
 - `__doc__.toJSON()`: raw value.
-- `__doc__.equals(other)`: value equality. Always use it instead of `===`.
+- `__doc__.equals(other)`: value equality. Always use it instead of `===`. Two empty Value Objects are equal, so check `isValid()` before looking for duplicates.
+- `Valid__DOC__`: type of a valid __DOC__. Use it in signatures that must not receive an empty or invalid one; `if (__doc__.isValid())` narrows to it.
 
 ## 3. String utilities (no Value Object created)
 `__DOC__.isValid(raw)`, `__DOC__.format(raw)`, `__DOC__.isFormatted(raw)`, `__DOC__.maskInput(raw)` (progressive mask for inputs), `__DOC__.normalize(raw)`.

@@ -1,7 +1,7 @@
 /**
  * @fileoverview Behavior shared by every document, exercised through CPF/CNPJ.
  */
-import { CNPJ, CPF, DOCUMENT_BRAND, PLACA, RENAVAM, applyMask, defineDocument, normalize } from '../src'
+import { CNPJ, CPF, DOCUMENT_BRAND, PLACA, RENAVAM, applyMask, defineDocument, normalize, type ValidCPF } from '../src'
 
 describe('Value Object', () => {
   const cpf = CPF.create('529.982.247-25')
@@ -27,6 +27,17 @@ describe('Value Object', () => {
     // A CNPJ with the same digits is never equal to a CPF, even through `any`.
     const fake = { ...CNPJ.create('52998224725'), value: '52998224725' }
     expect(cpf.equals(fake as any)).toBe(false)
+  })
+
+  it('isValid() narrows to ValidCPF, which empty and invalid documents do not satisfy', () => {
+    const pay = (valid: ValidCPF): 'numeric' => valid.getType()
+    const input = CPF.create('529.982.247-25')
+    // @ts-expect-error not checked yet
+    pay(input)
+    // @ts-expect-error an empty CPF is never valid
+    pay(CPF.empty())
+    if (!input.isValid()) throw new Error('unreachable')
+    expect(pay(input)).toBe('numeric')
   })
 
   it('keeps invalid input normalized but unformatted', () => {

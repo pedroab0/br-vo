@@ -20,7 +20,7 @@ export const DOCUMENT_BRAND: unique symbol = Symbol.for('@br-vo/document')
 export const INVALID = 'invalid' as const
 
 /** Immutable Value Object for one document of kind `K` with format types `T`. */
-export type DocumentVO<K extends string, T extends string> = {
+export interface DocumentVO<K extends string, T extends string> {
   readonly [DOCUMENT_BRAND]: K
   /** Normalized value (no mask, uppercase). */
   readonly value: string
@@ -30,7 +30,8 @@ export type DocumentVO<K extends string, T extends string> = {
   /** Masked value, or '' when invalid. */
   getFormatted(): string
   getType(): T | typeof INVALID
-  isValid(): boolean
+  /** Narrows to ValidDocumentVO, so valid documents can be required by type. */
+  isValid(): this is ValidDocumentVO<K, T>
   isEmpty(): boolean
   /** Value equality. Always use it instead of `===`. */
   equals(other: DocumentVO<K, T>): boolean
@@ -38,6 +39,13 @@ export type DocumentVO<K extends string, T extends string> = {
   toString(): string
   /** Same as getValue(), so JSON stores the raw value. */
   toJSON(): string
+}
+
+/** A DocumentVO known to be valid. Obtained by checking `isValid()`. */
+export interface ValidDocumentVO<K extends string, T extends string> extends DocumentVO<K, T> {
+  readonly type: T
+  readonly valid: true
+  getType(): T
 }
 
 /** What a document must declare; everything else is derived. */
@@ -113,7 +121,8 @@ export function defineDocument<K extends string, T extends string>(
       getValue: () => value,
       getFormatted: () => formatted,
       getType: () => type,
-      isValid: () => valid,
+      // Cast: TypeScript only allows `this is ...` in interfaces and classes.
+      isValid: (() => valid) as DocumentVO<K, T>['isValid'],
       isEmpty: () => value === '',
       equals: (other: DocumentVO<K, T>) => is(other) && other.value === value,
       toString: () => formatted,

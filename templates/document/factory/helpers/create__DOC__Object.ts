@@ -38,9 +38,8 @@ export function create__DOC__Object(value: string, type: __DOC__Type): __DOC__ {
       return type
     },
 
-    isValid() {
-      return valid
-    },
+    // Cast: TypeScript only allows `this is ...` in interfaces and classes.
+    isValid: (() => valid) as __DOC__['isValid'],
 
     isEmpty() {
       return value === ''

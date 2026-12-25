@@ -35,4 +35,4 @@ export const __DOC__ = {
 export { __DOC___TYPES } from './rules'
 export type { __DOC__Type } from './rules'
 export { __DOC___BRAND } from './types'
-export type { __DOC__ as __DOC__ValueObject } from './types'
+export type { __DOC__ as __DOC__ValueObject, Valid__DOC__ } from './types'

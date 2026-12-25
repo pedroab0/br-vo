@@ -2,7 +2,7 @@
  * @fileoverview CEP namespace, built by the generic factory from ./rules.
  * @module br-vo/cep
  */
-import { defineDocument, type DocumentVO } from '../../core'
+import { defineDocument, type DocumentVO, type ValidDocumentVO } from '../../core'
 import { CEP_ALPHANUMERIC, CEP_LENGTH, CEP_MASK, CEP_MESSAGE, CEP_MIN_LENGTH, validateCEP, type CEPType } from './rules'
 
 export { CEP_TYPES, type CEPType } from './rules'
@@ -18,3 +18,4 @@ export const CEP = defineDocument({
 })
 
 export type CEPValueObject = DocumentVO<'cep', Exclude<CEPType, 'invalid'>>
+export type ValidCEP = ValidDocumentVO<'cep', Exclude<CEPType, 'invalid'>>

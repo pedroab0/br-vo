@@ -69,6 +69,22 @@ RENAVAM.create('566335816').getValue()       // '00566335816'
 
 Old RENAVAMs (9 digits) and títulos printed without leading zeros are completed with zeros when that makes them valid. Other documents are not: `CPF.fromUnknown(1234567890)` is invalid, so keep documents as strings.
 
+### Invalid and empty documents
+
+`create()` never throws: invalid input gives a document with `isValid() === false`, so forms can keep what was typed. Where only a valid document makes sense, ask for the `Valid<DOC>` type, which TypeScript grants after `isValid()`:
+
+```ts
+import { CPF, type ValidCPF } from 'br-vo'
+
+function issueInvoice(cpf: ValidCPF) { /* ... */ }
+
+const cpf = CPF.create(input)
+issueInvoice(cpf)                    // type error: may be invalid or empty
+if (cpf.isValid()) issueInvoice(cpf) // ok
+```
+
+`equals()` compares values only, so two empty documents are equal. Check `isValid()` first when looking for duplicates, and store an empty document as `null`: it serializes to `''`, which collides in a unique column.
+
 ### Zod
 
 ```ts
@@ -115,7 +131,7 @@ src/domain/documents/
   index.ts                 generated barrel
   cpf/
     rules.ts               the only CPF-specific file: length, mask, types, check digit
-    types.ts               CPFValueObject type and CPF_BRAND
+    types.ts               CPFValueObject and ValidCPF types, CPF_BRAND
     index.ts               CPF namespace
     schemas.ts             cpfTransformSchema (with the zod add-on)
     AGENTS.md              usage guide for AI agents (with the docs add-on)

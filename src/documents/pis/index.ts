@@ -2,7 +2,7 @@
  * @fileoverview PIS namespace, built by the generic factory from ./rules.
  * @module br-vo/pis
  */
-import { defineDocument, type DocumentVO } from '../../core'
+import { defineDocument, type DocumentVO, type ValidDocumentVO } from '../../core'
 import { PIS_ALPHANUMERIC, PIS_LENGTH, PIS_MASK, PIS_MESSAGE, PIS_MIN_LENGTH, validatePIS, type PISType } from './rules'
 
 export { PIS_TYPES, type PISType } from './rules'
@@ -18,3 +18,4 @@ export const PIS = defineDocument({
 })
 
 export type PISValueObject = DocumentVO<'pis', Exclude<PISType, 'invalid'>>
+export type ValidPIS = ValidDocumentVO<'pis', Exclude<PISType, 'invalid'>>
