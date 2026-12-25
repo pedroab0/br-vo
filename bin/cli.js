@@ -165,10 +165,18 @@ async function addModules(requested, opts, ctx, io, extra = {}) {
 
   say(`\n📦 ${tag}${t('adding', { modules: modules.join(', '), dir: targetDir })}\n`)
 
-  const modified = files.filter((f) => f.status === 'modified')
-  if (force && !dry && !opts.yes && modified.length && io.isTTY) {
+  const indexPath = path.join(targetDir, 'index.ts')
+  const existing = fs.existsSync(indexPath) ? fs.readFileSync(indexPath, 'utf8') : null
+  const customIndex = existing !== null && !existing.startsWith(core.GENERATED_MARKER)
+  const regenerate = !customIndex || (force && !extra.keepIndex)
+
+  const overwritten = files.filter((f) => f.status === 'modified').map((f) => f.rel)
+  if (customIndex && regenerate) overwritten.push('index.ts')
+  // Without a terminal nobody can answer, so only an explicit --force or --yes overwrites.
+  if (force && !dry && !opts.yes && overwritten.length && (io.isTTY || !opts.force)) {
     say(`⚠️  ${t('confirm.header')}`)
-    modified.forEach((f) => say(`    ${f.rel}`))
+    overwritten.forEach((rel) => say(`    ${rel}`))
+    if (!io.isTTY) throw new CliError(t('err.confirmRequired', { count: overwritten.length }))
     const answer = await io.ask(`\n${t('confirm.prompt')}`)
     if (!/^(y|yes|s|sim)$/i.test(answer.trim())) throw new CliError(t('aborted'))
     say()
@@ -182,10 +190,6 @@ async function addModules(requested, opts, ctx, io, extra = {}) {
     } else if (f.status === 'modified' && !force) {
       say(c.yellow(`  ~ ${f.rel} ${t('file.kept')}`))
       counts.kept++
-      if (opts.diff) {
-        const d = unifiedDiff(f.dest, f.content, f.rel)
-        say(d === null ? `    ${t('diff.missing')}` : d.replace(/^/gm, '    '))
-      }
     } else {
       if (!dry) {
         fs.mkdirSync(path.dirname(f.dest), { recursive: true })
@@ -195,10 +199,13 @@ async function addModules(requested, opts, ctx, io, extra = {}) {
       say(c.green(`  ${f.status === 'new' ? '✓' : '!'} ${f.rel}${note}`))
       counts.written++
     }
+    if (opts.diff && f.status === 'modified') {
+      const d = unifiedDiff(f.dest, f.content, f.rel)
+      say(d === null ? `    ${t('diff.missing')}` : d.replace(/^/gm, '    '))
+    }
   }
 
   // Regenerate the barrel for everything installed (previous + new).
-  const indexPath = path.join(targetDir, 'index.ts')
   const after = core.installedModules(targetDir)
   const installed = dry
     ? {
@@ -206,9 +213,6 @@ async function addModules(requested, opts, ctx, io, extra = {}) {
         addons: union(Object.keys(ADDONS), after.addons, addons),
       }
     : after
-  const existing = fs.existsSync(indexPath) ? fs.readFileSync(indexPath, 'utf8') : null
-  const regenerate =
-    existing === null || existing.startsWith(core.GENERATED_MARKER) || (force && !extra.keepIndex)
   if (regenerate) {
     if (!dry) {
       fs.mkdirSync(targetDir, { recursive: true })
@@ -289,10 +293,12 @@ async function run(argv, io = defaultIO()) {
       }
       case 'update': {
         const targetDir = path.resolve(io.cwd, opts.dir)
-        if (!core.installedModules(targetDir).documents.length) {
-          throw new CliError(t('update.none', { dir: targetDir }))
-        }
-        await addModules(rest, opts, ctx, io, { force: true, keepIndex: true })
+        const installed = core.installedModules(targetDir).documents
+        if (!installed.length) throw new CliError(t('update.none', { dir: targetDir }))
+        const requested = rest.filter((name) => name !== 'all') // "all" = everything installed
+        const absent = core.resolveModules(requested, t).documents.filter((d) => !installed.includes(d))
+        if (absent.length) throw new CliError(t('update.notInstalled', { modules: absent.join(', ') }))
+        await addModules(requested, opts, ctx, io, { force: true, keepIndex: true })
         return 0
       }
       case 'add': {

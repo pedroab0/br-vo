@@ -25,7 +25,7 @@ Requires Node.js 18+.
 | Command | `npm install br-vo` | `npx br-vo add cpf cnpj` |
 | Where the code lives | `node_modules` (ESM + CJS + types) | Your repo (`src/domain/documents/<doc>/`, plain TypeScript) |
 | Updating | `npm update br-vo` | `npx br-vo update` |
-| Customizing | No (wrap it) | Yes; the CLI never overwrites your edits without `--force` |
+| Customizing | No (wrap it) | Yes; the CLI never overwrites your edits without asking, unless you pass `--force` or `--yes` |
 
 ```ts
 import { CPF, CNPJ } from 'br-vo'
@@ -143,6 +143,8 @@ src/domain/documents/
       helpers/             createCPFObject, unwrap
     utils/                 format, isFormatted, maskInput, normalize, applyMask, completeZeros
 ```
+
+`update` lists the files that differ from the package, because you edited them or because the package changed, and asks before overwriting them. `update --diff` shows the differences without writing. Outside a terminal (CI, pipes) it stops with exit code 1 instead, unless you pass `--yes`.
 
 Every document folder has the same structure; only `rules.ts` changes. The npm package builds the same documents from the same `rules.ts` files with `defineDocument`, and a test checks that both behave the same for every input.
 

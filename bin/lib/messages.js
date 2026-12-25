@@ -8,7 +8,7 @@ const MESSAGES = {
 Usage:
   npx br-vo add [module...] [options]   Generate documents into your project
   npx br-vo update [module...]          Re-sync installed documents with the package
-  npx br-vo status [--check]            Show installed documents and local changes
+  npx br-vo status [--check]            Show installed documents and what differs
   npx br-vo list                        List available modules
 
 Documents: {documents}
@@ -18,9 +18,10 @@ all: every document + zod
 Options:
   --dir <path>   Destination (default: {dir})
   --force        Overwrite files that differ from the package (asks to confirm in a terminal)
-  --yes, -y      Skip the --force confirmation
+  --yes, -y      Skip the confirmation (required by "update" outside a terminal, e.g. CI,
+                 when files differ)
   --dry-run      Show what would happen without touching the disk
-  --diff         Like --dry-run, plus a diff for locally modified files
+  --diff         Like --dry-run, plus a diff of each file that differs
   --check        With "status": exit with code 1 when installed files diverge
   --quiet, -q    Only print errors
   --lang <en|pt> Output language (default: from LANG)
@@ -45,14 +46,14 @@ Options:
     'tag.dry': '[dry-run] ',
     'tag.diff': '[diff] ',
     'file.unchanged': '(unchanged)',
-    'file.kept': '(modified locally, kept; use --force to overwrite)',
+    'file.kept': '(differs from the package, kept; use --force to overwrite)',
     'file.overwritten': '(overwritten)',
     'index.generated': 'index.ts (generated)',
     'index.kept': 'index.ts (customized, kept; use --force to regenerate)',
     'confirm.header': 'These files differ from the package and will be overwritten:',
     'confirm.prompt': 'Overwrite them? (y/N) ',
     aborted: 'Aborted. Nothing was written.',
-    'summary.counts': '{written} written, {unchanged} unchanged, {kept} kept (modified locally)',
+    'summary.counts': '{written} written, {unchanged} unchanged, {kept} kept (differ from the package)',
     'summary.done': 'Done: {summary}.',
     'summary.dry': 'Dry run: {summary}. Nothing was changed on disk.',
     'summary.diff': 'Diff: {summary}. Nothing was changed on disk.',
@@ -65,16 +66,18 @@ Options:
     'status.none': 'not installed',
     'status.installed': 'installed',
     'status.partial': 'partial (missing files)',
-    'status.modified': 'modified',
+    'status.modified': 'differs',
     'status.missing': 'missing',
     'status.nothing': 'No br-vo documents installed here.',
     'status.diverged': 'Installed files diverge from the package.',
     'status.clean': 'All installed files match the package.',
     'update.none': 'No installed documents found in {dir}. Use "add" first.',
+    'update.notInstalled': 'Not installed: {modules}. Use "add" to install.',
     'err.noDocument': 'Choose at least one document (e.g. "add cpf zod"). Run "npx br-vo list".',
     version: 'br-vo {version}',
     'err.unknownModule': 'Unknown module "{name}". Run "npx br-vo list".',
     'err.unknownOption': 'Unknown option: {name}',
+    'err.confirmRequired': 'Nothing was written: {count} file(s) differ from the package. Review them with "npx br-vo update --diff", or pass --yes to overwrite.',
     'err.dirRequired': '--dir requires a path',
     'err.langRequired': '--lang requires "en" or "pt"',
     'err.unknownCommand': 'Unknown command: {name}',
@@ -86,7 +89,7 @@ Options:
 Uso:
   npx br-vo add [módulo...] [opções]    Gera documentos no seu projeto
   npx br-vo update [módulo...]          Ressincroniza os documentos instalados com o pacote
-  npx br-vo status [--check]            Mostra documentos instalados e alterações locais
+  npx br-vo status [--check]            Mostra documentos instalados e o que difere
   npx br-vo list                        Lista os módulos disponíveis
 
 Documentos: {documents}
@@ -96,9 +99,10 @@ all: todos os documentos + zod
 Opções:
   --dir <caminho> Destino (padrão: {dir})
   --force        Sobrescreve arquivos diferentes do pacote (pede confirmação no terminal)
-  --yes, -y      Pula a confirmação do --force
+  --yes, -y      Pula a confirmação (exigido pelo "update" fora de um terminal, ex.: CI,
+                 quando há arquivos diferentes)
   --dry-run      Mostra o que aconteceria sem alterar o disco
-  --diff         Como --dry-run, e mostra o diff dos arquivos modificados localmente
+  --diff         Como --dry-run, e mostra o diff de cada arquivo diferente
   --check        Com "status": sai com código 1 se os arquivos instalados divergirem
   --quiet, -q    Imprime apenas erros
   --lang <en|pt> Idioma da saída (padrão: conforme LANG)
@@ -123,14 +127,14 @@ Opções:
     'tag.dry': '[dry-run] ',
     'tag.diff': '[diff] ',
     'file.unchanged': '(sem alterações)',
-    'file.kept': '(modificado localmente, mantido; use --force para sobrescrever)',
+    'file.kept': '(difere do pacote, mantido; use --force para sobrescrever)',
     'file.overwritten': '(sobrescrito)',
     'index.generated': 'index.ts (gerado)',
     'index.kept': 'index.ts (personalizado, mantido; use --force para regenerar)',
     'confirm.header': 'Estes arquivos diferem do pacote e serão sobrescritos:',
     'confirm.prompt': 'Sobrescrever? (s/N) ',
     aborted: 'Abortado. Nada foi gravado.',
-    'summary.counts': '{written} gravados, {unchanged} sem alterações, {kept} mantidos (modificados localmente)',
+    'summary.counts': '{written} gravados, {unchanged} sem alterações, {kept} mantidos (diferem do pacote)',
     'summary.done': 'Concluído: {summary}.',
     'summary.dry': 'Simulação: {summary}. Nada foi alterado no disco.',
     'summary.diff': 'Diff: {summary}. Nada foi alterado no disco.',
@@ -143,16 +147,18 @@ Opções:
     'status.none': 'não instalado',
     'status.installed': 'instalado',
     'status.partial': 'parcial (arquivos faltando)',
-    'status.modified': 'modificado',
+    'status.modified': 'difere',
     'status.missing': 'ausente',
     'status.nothing': 'Nenhum documento do br-vo instalado aqui.',
     'status.diverged': 'Os arquivos instalados divergem do pacote.',
     'status.clean': 'Todos os arquivos instalados coincidem com o pacote.',
     'update.none': 'Nenhum documento instalado em {dir}. Use "add" primeiro.',
+    'update.notInstalled': 'Não instalado: {modules}. Use "add" para instalar.',
     'err.noDocument': 'Escolha ao menos um documento (ex.: "add cpf zod"). Execute "npx br-vo list".',
     version: 'br-vo {version}',
     'err.unknownModule': 'Módulo desconhecido "{name}". Execute "npx br-vo list".',
     'err.unknownOption': 'Opção desconhecida: {name}',
+    'err.confirmRequired': 'Nada foi gravado: {count} arquivo(s) diferem do pacote. Revise com "npx br-vo update --diff", ou use --yes para sobrescrever.',
     'err.dirRequired': '--dir exige um caminho',
     'err.langRequired': '--lang exige "en" ou "pt"',
     'err.unknownCommand': 'Comando desconhecido: {name}',

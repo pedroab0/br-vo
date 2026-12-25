@@ -3,6 +3,7 @@
  */
 import fs from 'fs'
 import path from 'path'
+import { spawnSync } from 'child_process'
 import { makeTmp, runCli } from './helpers'
 
 const DEST = 'src/domain/documents'
@@ -131,7 +132,7 @@ describe('br-vo CLI', () => {
       await runCli(cwd, ['add', 'cpf'])
       fs.appendFileSync(path.join(cwd, DEST, 'cpf/rules.ts'), '// mine\n')
       const again = await runCli(cwd, ['add', 'cpf'])
-      expect(again.out).toContain('modified locally, kept')
+      expect(again.out).toContain('differs from the package, kept')
       expect(again.out).toContain('(unchanged)')
       expect(read(cwd, 'cpf/rules.ts')).toContain('// mine')
       const diff = await runCli(cwd, ['add', 'cpf', '--diff'])
@@ -161,8 +162,21 @@ describe('br-vo CLI', () => {
       expect(yes.code).toBe(0)
       expect(read(cwd, 'cpf/rules.ts')).not.toContain('// mine')
 
-      const sim = await runCli(cwd, ['add', 'cpf', '--force', '--lang', 'pt'], { isTTY: true })
+      fs.appendFileSync(path.join(cwd, DEST, 'cpf/rules.ts'), '// mine\n')
+      const sim = await runCli(cwd, ['add', 'cpf', '--force', '--lang', 'pt'], { isTTY: true, answers: ['s'] })
       expect(sim.code).toBe(0)
+      expect(read(cwd, 'cpf/rules.ts')).not.toContain('// mine')
+    })
+
+    it('asks before --force replaces a hand-written index.ts', async () => {
+      const cwd = makeTmp()
+      fs.mkdirSync(path.join(cwd, DEST), { recursive: true })
+      fs.writeFileSync(path.join(cwd, DEST, 'index.ts'), 'export const mine = 1\n')
+      const no = await runCli(cwd, ['add', 'cpf', '--force'], { isTTY: true, answers: ['n'] })
+      expect(no.code).toBe(1)
+      expect(no.out).toContain('    index.ts')
+      expect(read(cwd, 'index.ts')).toBe('export const mine = 1\n')
+      expect(exists(cwd, 'cpf')).toBe(false)
     })
 
     it('ignores CRLF line endings, except in real changes', async () => {
@@ -238,7 +252,7 @@ describe('br-vo CLI', () => {
       fs.appendFileSync(path.join(cwd, DEST, 'cpf/rules.ts'), '// mine\n')
       fs.rmSync(path.join(cwd, DEST, 'cpf/utils/format.ts'))
       const dirty = await runCli(cwd, ['status', '--check'])
-      expect(dirty.out).toContain('cpf/rules.ts (modified)')
+      expect(dirty.out).toContain('cpf/rules.ts (differs)')
       expect(dirty.out).toContain('cpf/utils/format.ts (missing)')
       expect(dirty.out).toContain('partial')
       expect(dirty.code).toBe(1)
@@ -251,6 +265,58 @@ describe('br-vo CLI', () => {
       const r = await runCli(makeTmp(), ['update'])
       expect(r.code).toBe(1)
       expect(r.err).toContain('No installed documents')
+    })
+
+    it('never overwrites edits without a terminal unless --yes or --force is passed', async () => {
+      const cwd = makeTmp()
+      await runCli(cwd, ['add', 'cpf'])
+      expect((await runCli(cwd, ['update'])).code).toBe(0)
+
+      const edit = () => fs.appendFileSync(path.join(cwd, DEST, 'cpf/rules.ts'), '// mine\n')
+      edit()
+      const refused = await runCli(cwd, ['update'])
+      expect(refused.code).toBe(1)
+      expect(refused.out).toContain('    cpf/rules.ts')
+      expect(refused.err).toContain('1 file(s) differ')
+      expect(read(cwd, 'cpf/rules.ts')).toContain('// mine')
+
+      for (const flag of ['--yes', '--force']) {
+        expect((await runCli(cwd, ['update', flag])).code).toBe(0)
+        expect(read(cwd, 'cpf/rules.ts')).not.toContain('// mine')
+        edit()
+      }
+    })
+
+    it('--diff shows what would be overwritten, without writing', async () => {
+      const cwd = makeTmp()
+      await runCli(cwd, ['add', 'cpf'])
+      fs.appendFileSync(path.join(cwd, DEST, 'cpf/rules.ts'), '// mine\n')
+      const r = await runCli(cwd, ['update', '--diff'])
+      expect(r.code).toBe(0)
+      expect(r.out).toContain('-// mine')
+      expect(read(cwd, 'cpf/rules.ts')).toContain('// mine')
+    })
+
+    it('refuses documents that are not installed; "all" means the installed ones', async () => {
+      const cwd = makeTmp()
+      await runCli(cwd, ['add', 'cpf'])
+      const r = await runCli(cwd, ['update', 'cpf', 'cnh'])
+      expect(r.code).toBe(1)
+      expect(r.err).toContain('Not installed: cnh')
+      expect((await runCli(cwd, ['update', 'all'])).code).toBe(0)
+      expect(exists(cwd, 'cnh')).toBe(false)
+    })
+
+    it('works as a real process', () => {
+      const cwd = makeTmp()
+      const cli = (...args: string[]) =>
+        spawnSync(process.execPath, [path.resolve(__dirname, '../../bin/cli.js'), ...args], { cwd, encoding: 'utf8', input: '' })
+      expect(cli('add', 'cpf', '--lang', 'en').status).toBe(0)
+      fs.appendFileSync(path.join(cwd, DEST, 'cpf/rules.ts'), '// mine\n')
+      const refused = cli('update', '--lang', 'en')
+      expect(refused.status).toBe(1)
+      expect(refused.stderr).toContain('1 file(s) differ')
+      expect(read(cwd, 'cpf/rules.ts')).toContain('// mine')
     })
 
     it('re-syncs installed modules, restores missing files and keeps a custom barrel', async () => {
