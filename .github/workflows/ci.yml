@@ -41,3 +41,15 @@ jobs:
       - run: npm install --no-save zod@3.23.8
       - run: npm run typecheck
       - run: npm test
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm audit --omit=dev
+      - run: npm run build
+      - run: npm run check:package
