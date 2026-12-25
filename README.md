@@ -126,7 +126,7 @@ export const PROTOCOLO = defineDocument({
 npx br-vo add cpf cnpj zod   # documents you pick (+ the zod schema for each)
 npx br-vo add                # interactive picker
 npx br-vo list               # available documents and add-ons
-npx br-vo status --check     # exit 1 when your copy diverges from the package (CI)
+npx br-vo status --check     # exit 1 when your copy diverges or nothing is installed (CI)
 npx br-vo update             # re-sync installed documents (asks before overwriting edits)
 ```
 

@@ -239,6 +239,27 @@ describe('br-vo CLI', () => {
       const r = await runCli(makeTmp(), ['status'])
       expect(r.out).toContain('No br-vo documents installed')
       expect(r.code).toBe(0)
+      expect((await runCli(makeTmp(), ['status', '--check'])).code).toBe(1)
+    })
+
+    it('detects a generated index.ts that exports deleted files; update fixes it', async () => {
+      const cwd = makeTmp()
+      await runCli(cwd, ['add', 'cpf', 'cnh', 'zod'])
+      fs.rmSync(path.join(cwd, DEST, 'cpf'), { recursive: true })
+      const stale = await runCli(cwd, ['status', '--check'])
+      expect(stale.code).toBe(1)
+      expect(stale.out).toContain('index.ts (does not match')
+
+      expect((await runCli(cwd, ['update'])).code).toBe(0)
+      expect(read(cwd, 'index.ts')).not.toContain('./cpf')
+      expect((await runCli(cwd, ['status', '--check'])).code).toBe(0)
+    })
+
+    it('does not check a customized index.ts', async () => {
+      const cwd = makeTmp()
+      await runCli(cwd, ['add', 'cpf'])
+      fs.writeFileSync(path.join(cwd, DEST, 'index.ts'), 'export const mine = 1\n')
+      expect((await runCli(cwd, ['status', '--check'])).code).toBe(0)
     })
 
     it('reports clean, modified, missing and partial states; --check sets the exit code', async () => {

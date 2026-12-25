@@ -22,7 +22,7 @@ Options:
                  when files differ)
   --dry-run      Show what would happen without touching the disk
   --diff         Like --dry-run, plus a diff of each file that differs
-  --check        With "status": exit with code 1 when installed files diverge
+  --check        With "status": exit with code 1 when files diverge or nothing is installed
   --quiet, -q    Only print errors
   --lang <en|pt> Output language (default: from LANG)
   --help, -h     Show this help
@@ -68,6 +68,7 @@ Options:
     'status.partial': 'partial (missing files)',
     'status.modified': 'differs',
     'status.missing': 'missing',
+    'status.indexStale': 'does not match the installed documents; run "npx br-vo update"',
     'status.nothing': 'No br-vo documents installed here.',
     'status.diverged': 'Installed files diverge from the package.',
     'status.clean': 'All installed files match the package.',
@@ -103,7 +104,7 @@ Opções:
                  quando há arquivos diferentes)
   --dry-run      Mostra o que aconteceria sem alterar o disco
   --diff         Como --dry-run, e mostra o diff de cada arquivo diferente
-  --check        Com "status": sai com código 1 se os arquivos instalados divergirem
+  --check        Com "status": sai com código 1 se houver divergência ou nada instalado
   --quiet, -q    Imprime apenas erros
   --lang <en|pt> Idioma da saída (padrão: conforme LANG)
   --help, -h     Mostra esta ajuda
@@ -149,6 +150,7 @@ Opções:
     'status.partial': 'parcial (arquivos faltando)',
     'status.modified': 'difere',
     'status.missing': 'ausente',
+    'status.indexStale': 'não corresponde aos documentos instalados; execute "npx br-vo update"',
     'status.nothing': 'Nenhum documento do br-vo instalado aqui.',
     'status.diverged': 'Os arquivos instalados divergem do pacote.',
     'status.clean': 'Todos os arquivos instalados coincidem com o pacote.',

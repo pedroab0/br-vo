@@ -231,7 +231,7 @@ async function addModules(requested, opts, ctx, io, extra = {}) {
   say()
 }
 
-/** Reports per-module state; returns true when installed files diverge. */
+/** Reports per-module state; returns false when nothing is installed or files diverge. */
 function showStatus(opts, ctx, io) {
   const { t, c, say } = ctx
   const targetDir = path.resolve(io.cwd, opts.dir)
@@ -254,6 +254,10 @@ function showStatus(opts, ctx, io) {
     }
   }
   if (anyInstalled) {
+    if (core.isIndexStale(targetDir)) {
+      say(c.yellow(`  ~ index.ts (${t('status.indexStale')})`))
+      diverged = true
+    }
     Object.keys(ADDONS).forEach((a) =>
       say(`  ${a.padEnd(8)} ${addons.includes(a) ? c.green(t('status.installed')) : c.dim(t('status.none'))}`)
     )
@@ -262,7 +266,7 @@ function showStatus(opts, ctx, io) {
   if (!anyInstalled) say(t('status.nothing'))
   else say(diverged ? c.yellow(t('status.diverged')) : c.green(t('status.clean')))
   say()
-  return diverged
+  return anyInstalled && !diverged
 }
 
 /** Runs the CLI; resolves to the process exit code. */
@@ -288,8 +292,8 @@ async function run(argv, io = defaultIO()) {
         listModules(ctx)
         return 0
       case 'status': {
-        const diverged = showStatus(opts, ctx, io)
-        return opts.check && diverged ? 1 : 0
+        const clean = showStatus(opts, ctx, io)
+        return opts.check && !clean ? 1 : 0
       }
       case 'update': {
         const targetDir = path.resolve(io.cwd, opts.dir)

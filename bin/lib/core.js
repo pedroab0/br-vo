@@ -104,6 +104,18 @@ function buildIndex({ documents, addons }, importPath = './documents') {
   return lines.join('\n') + '\n'
 }
 
+/** True when a generated index.ts does not export exactly what is installed (a customized one is ignored). */
+function isIndexStale(targetDir) {
+  const indexPath = path.join(targetDir, 'index.ts')
+  if (!fs.existsSync(indexPath)) return false
+  const current = fs.readFileSync(indexPath, 'utf8')
+  const exportsOf = (text) => toLF(text).split('\n').filter((line) => line.startsWith('export ')).join('\n')
+  return (
+    current.startsWith(GENERATED_MARKER) &&
+    exportsOf(current) !== exportsOf(buildIndex(installedModules(targetDir)))
+  )
+}
+
 /** Removes comments and trailing commas so tsconfig.json can be JSON.parsed. */
 function parseJsonc(text) {
   const clean = text
@@ -168,6 +180,7 @@ module.exports = {
   plan,
   installedModules,
   buildIndex,
+  isIndexStale,
   parseJsonc,
   deriveImportPath,
   detectPackageManager,
