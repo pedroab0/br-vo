@@ -29,6 +29,9 @@ type VO = {
   value: string
   type: string
   valid: boolean
+  getValue(): string
+  getType(): string
+  isValid(): boolean
   getFormatted(): string
   isEmpty(): boolean
   toJSON(): string
@@ -62,9 +65,9 @@ function inputs(name: string, length: number): string[] {
 }
 
 const snapshot = (vo: VO) => ({
-  value: vo.value,
-  type: vo.type,
-  valid: vo.valid,
+  value: [vo.value, vo.getValue()],
+  type: [vo.type, vo.getType()],
+  valid: [vo.valid, vo.isValid()],
   formatted: vo.getFormatted(),
   string: String(vo),
   empty: vo.isEmpty(),
