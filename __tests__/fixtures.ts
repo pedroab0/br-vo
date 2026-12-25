@@ -50,9 +50,14 @@ export const CASES: Record<string, Case> = {
   CNS: {
     valid: [
       ['898 0010 0001 0009', '898 0010 0001 0009', 'provisional'],
+      ['769264214475496', '769 2642 1447 5496', 'provisional'],
+      ['588639454434233', '588 6394 5443 4233', 'provisional'], // the ANS accepts any first digit
       ['123456789010000', '123 4567 8901 0000', 'definitive'],
+      ['238998412588292', '238 9984 1258 8292', 'definitive'],
+      ['100000000060018', '100 0000 0006 0018', 'definitive'], // DATASUS formula, '001' suffix
+      ['123456789010019', '123 4567 8901 0019', 'definitive'], // fails the DATASUS formula, but the ANS accepts it
     ],
-    invalid: ['898001000010004', '123456789010019', '312345678901234', '89800100001000'],
+    invalid: ['898001000010004', '000000000000000', '312345678901234', '89800100001000'],
   },
   CEP: {
     valid: [['01310-100', '01310-100', 'numeric']],

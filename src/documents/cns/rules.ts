@@ -31,30 +31,25 @@ export type CNSType = (typeof CNS_TYPES)[keyof typeof CNS_TYPES]
 const WEIGHTS = [15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1]
 
 /**
- * Validates a normalized CNS (15 digits), following the DATASUS rules.
+ * Validates a normalized CNS (15 digits) like the ANS does (SIB-XML algorithms).
  *
- * - Starting with 7, 8 or 9 (provisional): Σ digit × weight (15..1) must be a multiple of 11.
- * - Starting with 1 or 2 (definitive): the last 4 digits are regenerated from the
- *   first 11 (the PIS): dv = 11 - (Σ × weights 15..5) % 11, 11 → 0; the suffix is
- *   '000' + dv, or '001' + new dv (sum + 2) when dv is 10.
+ * Σ digit × weight (15..1) must be a multiple of 11, and the number is not all zeros.
+ * Starting with 1 or 2 it is 'definitive', otherwise 'provisional'.
+ *
+ * The ANS also tries the DATASUS formula for definitive numbers (first 11 digits
+ * + '000' or '001' + check digit). It is not repeated here: every number that
+ * passes it also passes the sum above.
  *
  * @example
- * validateCNS('898001000010009') // 'provisional'
  * validateCNS('123456789010000') // 'definitive'
+ * validateCNS('898001000010009') // 'provisional'
  */
 export function validateCNS(value: string): CNSType {
-  if (!/^[12789]\d{14}$/.test(value)) return CNS_TYPES.INVALID
+  if (!/^\d{15}$/.test(value) || /^0+$/.test(value)) return CNS_TYPES.INVALID
 
   const digits = Array.from(value, Number)
-  const sum = (count: number) => WEIGHTS.slice(0, count).reduce((acc, weight, i) => acc + (digits[i] ?? 0) * weight, 0)
+  const sum = WEIGHTS.reduce((acc, weight, i) => acc + (digits[i] ?? 0) * weight, 0)
+  if (sum % 11 !== 0) return CNS_TYPES.INVALID
 
-  if (/^[789]/.test(value)) {
-    return sum(15) % 11 === 0 ? CNS_TYPES.PROVISIONAL : CNS_TYPES.INVALID
-  }
-
-  const pisSum = sum(11)
-  const dv = (11 - (pisSum % 11)) % 11
-  const expected = dv === 10 ? `001${11 - ((pisSum + 2) % 11)}` : `000${dv}`
-
-  return value.slice(11) === expected ? CNS_TYPES.DEFINITIVE : CNS_TYPES.INVALID
+  return /^[12]/.test(value) ? CNS_TYPES.DEFINITIVE : CNS_TYPES.PROVISIONAL
 }
