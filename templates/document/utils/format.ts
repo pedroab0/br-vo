@@ -6,6 +6,7 @@
 
 import { __DOC___LENGTH } from '../rules'
 import { applyMask } from './applyMask'
+import { completeZeros } from './completeZeros'
 import { normalize } from './normalize'
 
 /**
@@ -19,7 +20,7 @@ import { normalize } from './normalize'
 export function format(input: string): string {
   if (!input) return ''
 
-  const normalized = normalize(input)
+  const normalized = completeZeros(normalize(input))
   if (normalized.length < __DOC___LENGTH) return input
 
   return applyMask(normalized.slice(0, __DOC___LENGTH))

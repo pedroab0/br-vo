@@ -9,6 +9,9 @@
 /** Length of the normalized value (no mask). */
 export const CNH_LENGTH = 11
 
+/** Same as CNH_LENGTH: a shorter CNH is never completed with leading zeros. */
+export const CNH_MIN_LENGTH = CNH_LENGTH
+
 /** Display mask: '#' is one character. The CNH has no separators. */
 export const CNH_MASK = '###########'
 

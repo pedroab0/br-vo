@@ -9,6 +9,9 @@
 /** Length of the normalized value (no mask). */
 export const PIS_LENGTH = 11
 
+/** Same as PIS_LENGTH: a shorter PIS is never completed with leading zeros. */
+export const PIS_MIN_LENGTH = PIS_LENGTH
+
 /** Display mask: '#' is one character, anything else is a literal. */
 export const PIS_MASK = '###.#####.##-#'
 

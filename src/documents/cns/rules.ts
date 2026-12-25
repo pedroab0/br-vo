@@ -10,6 +10,9 @@
 /** Length of the normalized value (no mask). */
 export const CNS_LENGTH = 15
 
+/** Same as CNS_LENGTH: a shorter CNS is never completed with leading zeros. */
+export const CNS_MIN_LENGTH = CNS_LENGTH
+
 /** Display mask: '#' is one character, anything else is a literal. */
 export const CNS_MASK = '### #### #### ####'
 

@@ -9,6 +9,9 @@
 /** Length of the normalized value (no mask). */
 export const CPF_LENGTH = 11
 
+/** Same as CPF_LENGTH: a shorter CPF is never completed with leading zeros. */
+export const CPF_MIN_LENGTH = CPF_LENGTH
+
 /** Display mask: '#' is one character, anything else is a literal. */
 export const CPF_MASK = '###.###.###-##'
 

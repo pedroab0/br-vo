@@ -1,7 +1,7 @@
 /**
  * @fileoverview Behavior shared by every document, exercised through CPF/CNPJ.
  */
-import { CNPJ, CPF, DOCUMENT_BRAND, PLACA, applyMask, defineDocument, normalize } from '../src'
+import { CNPJ, CPF, DOCUMENT_BRAND, PLACA, RENAVAM, applyMask, defineDocument, normalize } from '../src'
 
 describe('Value Object', () => {
   const cpf = CPF.create('529.982.247-25')
@@ -75,6 +75,16 @@ describe('namespace', () => {
     for (const junk of [529982247.25, -52998224725, NaN, true, {}, { toJSON: 1 }, ['52998224725'], Object.create(null), Symbol('x')]) {
       expect(CPF.fromUnknown(junk).isEmpty()).toBe(true)
     }
+  })
+
+  it('completes leading zeros only where the document allows it and only when valid', () => {
+    expect(RENAVAM.create('566335816').value).toBe('00566335816')
+    expect(RENAVAM.format('566335816')).toBe('00566335816')
+    expect(RENAVAM.create('566335817').value).toBe('566335817')
+    expect(RENAVAM.create('566335816').equals(RENAVAM.create('00566335816'))).toBe(true)
+    // 012.345.678-90 is a valid CPF, but a CPF is never completed.
+    expect(CPF.isValid('01234567890')).toBe(true)
+    expect(CPF.isValid('1234567890')).toBe(false)
   })
 
   it('format() masks complete values, truncates long ones, keeps short ones', () => {

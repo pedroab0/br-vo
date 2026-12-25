@@ -9,6 +9,9 @@
 /** Length of the normalized value: 8-digit sequence + 2-digit UF code + 2 check digits. */
 export const TITULO_LENGTH = 12
 
+/** Títulos were printed without the leading zeros of the sequence; they are restored from this length on. */
+export const TITULO_MIN_LENGTH = 5
+
 /** Display mask: '#' is one character, anything else is a literal. */
 export const TITULO_MASK = '#### #### ####'
 

@@ -10,6 +10,9 @@
 /** Length of the normalized value (no mask). */
 export const PLACA_LENGTH = 7
 
+/** Same as PLACA_LENGTH: a shorter PLACA is never completed with leading zeros. */
+export const PLACA_MIN_LENGTH = PLACA_LENGTH
+
 /**
  * Display mask, chosen from the (partial) value: only the old format has a dash,
  * and it can be told apart from the 5th character on (a digit, not a letter).

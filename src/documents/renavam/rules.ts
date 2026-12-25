@@ -9,6 +9,9 @@
 /** Length of the normalized value. Old 9-digit numbers must be left-padded with '00'. */
 export const RENAVAM_LENGTH = 11
 
+/** RENAVAMs issued before 2013 have 9 digits; missing leading zeros are restored from this length on. */
+export const RENAVAM_MIN_LENGTH = 9
+
 /** Display mask: '#' is one character. RENAVAM has no separators. */
 export const RENAVAM_MASK = '###########'
 

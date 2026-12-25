@@ -47,6 +47,8 @@ export type DocumentSpec<K extends string, T extends string> = {
   message: string
   /** Length of the normalized value. */
   length: number
+  /** Shorter values, down to this length, get their missing leading zeros back when that makes them valid. */
+  minLength?: number
   /** '#' is one character, anything else is a literal. A function picks the mask from the (partial) value. */
   mask: string | ((value: string) => string)
   /** Letters are kept while typing (maskInput). Numeric documents drop them. */
@@ -94,6 +96,12 @@ export function defineDocument<K extends string, T extends string>(
   const maskFor = (value: string) => (typeof spec.mask === 'string' ? spec.mask : spec.mask(value))
   const typeOf = (value: string) => (value.length === spec.length ? spec.validate(value) : INVALID)
 
+  function completeZeros(value: string): string {
+    if (value.length < (spec.minLength ?? spec.length) || value.length >= spec.length) return value
+    const completed = value.padStart(spec.length, '0')
+    return spec.validate(completed) === INVALID ? value : completed
+  }
+
   function build(value: string, type: T | typeof INVALID): DocumentVO<K, T> {
     const valid = type !== INVALID
     const formatted = valid ? applyMask(maskFor(value), value) : ''
@@ -122,7 +130,7 @@ export function defineDocument<K extends string, T extends string>(
   }
 
   function create(input: string): DocumentVO<K, T> {
-    const value = normalize(input)
+    const value = completeZeros(normalize(input))
     return build(value, value ? typeOf(value) : INVALID)
   }
 
@@ -135,7 +143,7 @@ export function defineDocument<K extends string, T extends string>(
 
   function format(input: string): string {
     if (!input) return ''
-    const value = normalize(input)
+    const value = completeZeros(normalize(input))
     if (value.length < spec.length) return input
     const trimmed = value.slice(0, spec.length)
     return applyMask(maskFor(trimmed), trimmed)
@@ -148,7 +156,7 @@ export function defineDocument<K extends string, T extends string>(
     fromUnknown,
     empty: () => build('', INVALID),
     is,
-    isValid: (input: string) => typeOf(normalize(input)) !== INVALID,
+    isValid: (input: string) => typeOf(completeZeros(normalize(input))) !== INVALID,
     format,
     isFormatted: (input: string) =>
       Boolean(input) && normalize(input).length === spec.length && format(input) === input.toUpperCase(),

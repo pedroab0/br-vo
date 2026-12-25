@@ -7,6 +7,7 @@
 import { __DOC___LENGTH, __DOC___TYPES, validate__DOC__ } from '../rules'
 import type { __DOC__ } from '../types'
 import { normalize } from '../utils'
+import { completeZeros } from '../utils/completeZeros'
 import { empty__DOC__ } from './empty__DOC__'
 import { create__DOC__Object } from './helpers/create__DOC__Object'
 
@@ -22,7 +23,7 @@ import { create__DOC__Object } from './helpers/create__DOC__Object'
 export function create__DOC__(input: string): __DOC__ {
   if (!input) return empty__DOC__()
 
-  const normalized = normalize(input)
+  const normalized = completeZeros(normalize(input))
   const type =
     normalized.length === __DOC___LENGTH ? validate__DOC__(normalized) : __DOC___TYPES.INVALID
 

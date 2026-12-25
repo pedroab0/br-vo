@@ -3,7 +3,7 @@
  * @module br-vo/cnh
  */
 import { defineDocument, type DocumentVO } from '../../core'
-import { CNH_ALPHANUMERIC, CNH_LENGTH, CNH_MASK, CNH_MESSAGE, validateCNH, type CNHType } from './rules'
+import { CNH_ALPHANUMERIC, CNH_LENGTH, CNH_MASK, CNH_MESSAGE, CNH_MIN_LENGTH, validateCNH, type CNHType } from './rules'
 
 export { CNH_TYPES, type CNHType } from './rules'
 
@@ -11,6 +11,7 @@ export const CNH = defineDocument({
   kind: 'cnh',
   message: CNH_MESSAGE,
   length: CNH_LENGTH,
+  minLength: CNH_MIN_LENGTH,
   mask: CNH_MASK,
   alphanumeric: CNH_ALPHANUMERIC,
   validate: validateCNH,

@@ -3,7 +3,7 @@
  * @module br-vo/cns
  */
 import { defineDocument, type DocumentVO } from '../../core'
-import { CNS_ALPHANUMERIC, CNS_LENGTH, CNS_MASK, CNS_MESSAGE, validateCNS, type CNSType } from './rules'
+import { CNS_ALPHANUMERIC, CNS_LENGTH, CNS_MASK, CNS_MESSAGE, CNS_MIN_LENGTH, validateCNS, type CNSType } from './rules'
 
 export { CNS_TYPES, type CNSType } from './rules'
 
@@ -11,6 +11,7 @@ export const CNS = defineDocument({
   kind: 'cns',
   message: CNS_MESSAGE,
   length: CNS_LENGTH,
+  minLength: CNS_MIN_LENGTH,
   mask: CNS_MASK,
   alphanumeric: CNS_ALPHANUMERIC,
   validate: validateCNS,

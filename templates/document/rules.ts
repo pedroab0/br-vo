@@ -4,6 +4,7 @@
  * each document (src/documents/<doc>/rules.ts) in its place.
  */
 export const __DOC___LENGTH = 3
+export const __DOC___MIN_LENGTH = 2
 export const __DOC___MASK: string | ((value: string) => string) = '#-##'
 export const __DOC___ALPHANUMERIC: boolean = false
 export const __DOC___MESSAGE = 'Inválido'

@@ -10,6 +10,9 @@
 /** Length of the normalized value (no mask). */
 export const CNPJ_LENGTH = 14
 
+/** Same as CNPJ_LENGTH: a shorter CNPJ is never completed with leading zeros. */
+export const CNPJ_MIN_LENGTH = CNPJ_LENGTH
+
 /** Display mask: '#' is one character, anything else is a literal. */
 export const CNPJ_MASK = '##.###.###/####-##'
 

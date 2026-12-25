@@ -7,7 +7,7 @@ Immutable, branded **Value Objects for Brazilian documents**, with zero runtime 
 | `CPF` | CPF | `numeric` | ✓ |
 | `CNPJ` | CNPJ, including the **alphanumeric** format (IN RFB 2.229/2024) | `numeric`, `alphanumeric` | ✓ |
 | `CNH` | CNH (registration number) | `numeric` | ✓ |
-| `RENAVAM` | RENAVAM | `numeric` | ✓ |
+| `RENAVAM` | RENAVAM, including the old 9-digit ones | `numeric` | ✓ |
 | `PIS` | PIS / PASEP / NIT / NIS | `numeric` | ✓ |
 | `TITULO` | Título de eleitor | `numeric` | ✓ (includes the SP/MG rule) |
 | `CNS` | Cartão Nacional de Saúde (SUS) | `definitive`, `provisional` | ✓ (same rule as the ANS) |
@@ -64,7 +64,10 @@ CPF.normalize(' 529.982.247-25 ') // '52998224725'
 CNPJ.create('12.ABC.345/01DE-35').getType() // 'alphanumeric'
 PLACA.create('abc1234').getFormatted()       // 'ABC-1234'
 PLACA.create('BRA2E19').getType()            // 'mercosul'
+RENAVAM.create('566335816').getValue()       // '00566335816'
 ```
+
+Old RENAVAMs (9 digits) and títulos printed without leading zeros are completed with zeros when that makes them valid. Other documents are not: `CPF.fromUnknown(1234567890)` is invalid, so keep documents as strings.
 
 ### Zod
 
@@ -118,7 +121,7 @@ src/domain/documents/
     AGENTS.md              usage guide for AI agents (with the docs add-on)
     factory/               createCPF, emptyCPF, fromUnknown, isCPF, isValidCPF
       helpers/             createCPFObject, unwrap
-    utils/                 format, isFormatted, maskInput, normalize, applyMask
+    utils/                 format, isFormatted, maskInput, normalize, applyMask, completeZeros
 ```
 
 Every document folder has the same structure; only `rules.ts` changes. The npm package builds the same documents from the same `rules.ts` files with `defineDocument`, and a test checks that both behave the same for every input.

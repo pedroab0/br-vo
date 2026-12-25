@@ -10,6 +10,9 @@
 /** Length of the normalized value (no mask). */
 export const CEP_LENGTH = 8
 
+/** Same as CEP_LENGTH: a shorter CEP is never completed with leading zeros. */
+export const CEP_MIN_LENGTH = CEP_LENGTH
+
 /** Display mask: '#' is one character, anything else is a literal. */
 export const CEP_MASK = '#####-###'
 

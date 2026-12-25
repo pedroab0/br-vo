@@ -3,7 +3,7 @@
  * @module br-vo/cep
  */
 import { defineDocument, type DocumentVO } from '../../core'
-import { CEP_ALPHANUMERIC, CEP_LENGTH, CEP_MASK, CEP_MESSAGE, validateCEP, type CEPType } from './rules'
+import { CEP_ALPHANUMERIC, CEP_LENGTH, CEP_MASK, CEP_MESSAGE, CEP_MIN_LENGTH, validateCEP, type CEPType } from './rules'
 
 export { CEP_TYPES, type CEPType } from './rules'
 
@@ -11,6 +11,7 @@ export const CEP = defineDocument({
   kind: 'cep',
   message: CEP_MESSAGE,
   length: CEP_LENGTH,
+  minLength: CEP_MIN_LENGTH,
   mask: CEP_MASK,
   alphanumeric: CEP_ALPHANUMERIC,
   validate: validateCEP,

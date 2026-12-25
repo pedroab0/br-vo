@@ -6,6 +6,7 @@
 
 import { __DOC___LENGTH, __DOC___TYPES, validate__DOC__ } from '../rules'
 import { normalize } from '../utils'
+import { completeZeros } from '../utils/completeZeros'
 
 /**
  * Validates a raw string without creating a Value Object.
@@ -16,7 +17,7 @@ import { normalize } from '../utils'
  * list.filter(isValid__DOC__)
  */
 export function isValid__DOC__(input: string): boolean {
-  const normalized = normalize(input)
+  const normalized = completeZeros(normalize(input))
 
   return normalized.length === __DOC___LENGTH && validate__DOC__(normalized) !== __DOC___TYPES.INVALID
 }
