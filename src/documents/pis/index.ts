@@ -7,7 +7,7 @@ import { PIS_ALPHANUMERIC, PIS_LENGTH, PIS_MASK, PIS_MESSAGE, PIS_MIN_LENGTH, va
 
 export { PIS_TYPES, type PISType } from './rules'
 
-export const PIS = defineDocument({
+export const PIS = /* @__PURE__ */ defineDocument({
   kind: 'pis',
   message: PIS_MESSAGE,
   length: PIS_LENGTH,

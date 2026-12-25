@@ -7,7 +7,7 @@ import { CNH_ALPHANUMERIC, CNH_LENGTH, CNH_MASK, CNH_MESSAGE, CNH_MIN_LENGTH, va
 
 export { CNH_TYPES, type CNHType } from './rules'
 
-export const CNH = defineDocument({
+export const CNH = /* @__PURE__ */ defineDocument({
   kind: 'cnh',
   message: CNH_MESSAGE,
   length: CNH_LENGTH,

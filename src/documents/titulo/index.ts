@@ -7,7 +7,7 @@ import { TITULO_ALPHANUMERIC, TITULO_LENGTH, TITULO_MASK, TITULO_MESSAGE, TITULO
 
 export { TITULO_TYPES, type TITULOType } from './rules'
 
-export const TITULO = defineDocument({
+export const TITULO = /* @__PURE__ */ defineDocument({
   kind: 'titulo',
   message: TITULO_MESSAGE,
   length: TITULO_LENGTH,

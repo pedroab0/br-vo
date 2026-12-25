@@ -7,7 +7,7 @@ import { CPF_ALPHANUMERIC, CPF_LENGTH, CPF_MASK, CPF_MESSAGE, CPF_MIN_LENGTH, va
 
 export { CPF_TYPES, type CPFType } from './rules'
 
-export const CPF = defineDocument({
+export const CPF = /* @__PURE__ */ defineDocument({
   kind: 'cpf',
   message: CPF_MESSAGE,
   length: CPF_LENGTH,

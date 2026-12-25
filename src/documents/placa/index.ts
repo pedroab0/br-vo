@@ -7,7 +7,7 @@ import { PLACA_ALPHANUMERIC, PLACA_LENGTH, PLACA_MASK, PLACA_MESSAGE, PLACA_MIN_
 
 export { PLACA_TYPES, type PLACAType } from './rules'
 
-export const PLACA = defineDocument({
+export const PLACA = /* @__PURE__ */ defineDocument({
   kind: 'placa',
   message: PLACA_MESSAGE,
   length: PLACA_LENGTH,

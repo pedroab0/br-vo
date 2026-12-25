@@ -7,7 +7,7 @@ import { CEP_ALPHANUMERIC, CEP_LENGTH, CEP_MASK, CEP_MESSAGE, CEP_MIN_LENGTH, va
 
 export { CEP_TYPES, type CEPType } from './rules'
 
-export const CEP = defineDocument({
+export const CEP = /* @__PURE__ */ defineDocument({
   kind: 'cep',
   message: CEP_MESSAGE,
   length: CEP_LENGTH,

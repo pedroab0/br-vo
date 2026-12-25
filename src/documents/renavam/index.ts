@@ -7,7 +7,7 @@ import { RENAVAM_ALPHANUMERIC, RENAVAM_LENGTH, RENAVAM_MASK, RENAVAM_MESSAGE, RE
 
 export { RENAVAM_TYPES, type RENAVAMType } from './rules'
 
-export const RENAVAM = defineDocument({
+export const RENAVAM = /* @__PURE__ */ defineDocument({
   kind: 'renavam',
   message: RENAVAM_MESSAGE,
   length: RENAVAM_LENGTH,

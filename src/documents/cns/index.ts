@@ -7,7 +7,7 @@ import { CNS_ALPHANUMERIC, CNS_LENGTH, CNS_MASK, CNS_MESSAGE, CNS_MIN_LENGTH, va
 
 export { CNS_TYPES, type CNSType } from './rules'
 
-export const CNS = defineDocument({
+export const CNS = /* @__PURE__ */ defineDocument({
   kind: 'cns',
   message: CNS_MESSAGE,
   length: CNS_LENGTH,

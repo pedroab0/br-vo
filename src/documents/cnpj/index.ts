@@ -7,7 +7,7 @@ import { CNPJ_ALPHANUMERIC, CNPJ_LENGTH, CNPJ_MASK, CNPJ_MESSAGE, CNPJ_MIN_LENGT
 
 export { CNPJ_TYPES, type CNPJType } from './rules'
 
-export const CNPJ = defineDocument({
+export const CNPJ = /* @__PURE__ */ defineDocument({
   kind: 'cnpj',
   message: CNPJ_MESSAGE,
   length: CNPJ_LENGTH,
