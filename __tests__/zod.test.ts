@@ -2,8 +2,8 @@
  * @fileoverview Zod integration: required and optional modes.
  */
 import { z } from 'zod'
-import { CNPJ, CPF, PLACA } from '../src'
-import { transformSchema } from '../src/zod'
+import { CNPJ, CPF, PLACA, type CPFValueObject, type ValidCPF } from '../src'
+import { cpfTransformSchema, transformSchema } from '../src/zod'
 
 const issue = (r: { success: boolean; error?: z.ZodError }) => r.error?.issues[0]?.message
 
@@ -22,10 +22,18 @@ describe('transformSchema (required)', () => {
     expect(issue(transformSchema(CPF, 'Confira o CPF').safeParse('123'))).toBe('Confira o CPF')
   })
 
-  it('requires a value', () => {
-    for (const empty of ['', null, undefined]) {
-      expect(issue(schema.safeParse(empty))).toBe('Campo obrigatório')
+  it('requires a value, with a single error', () => {
+    for (const blank of ['', '   ', '___.___.___-__', null, undefined]) {
+      expect(schema.safeParse(blank).error?.issues.map((i) => i.message)).toEqual(['Campo obrigatório'])
     }
+  })
+
+  it('outputs ValidCPF, unless the field is optional', () => {
+    const valid: ValidCPF = cpfTransformSchema().parse('52998224725')
+    const optional: CPFValueObject = cpfTransformSchema(undefined, true).parse('')
+    // @ts-expect-error an optional field may be empty
+    const wrong: ValidCPF = optional
+    expect([valid.getType(), wrong.isEmpty()]).toEqual(['numeric', true])
   })
 
   it('works inside objects', () => {
@@ -39,8 +47,8 @@ describe('transformSchema (notRequired)', () => {
   const schema = transformSchema(CPF, undefined, true)
 
   it('maps empty values to CPF.empty()', () => {
-    for (const empty of ['', null, undefined]) {
-      const vo = schema.parse(empty)
+    for (const blank of ['', '   ', '___.___.___-__', null, undefined]) {
+      const vo = schema.parse(blank)
       expect(vo.isEmpty()).toBe(true)
     }
   })
@@ -48,5 +56,32 @@ describe('transformSchema (notRequired)', () => {
   it('still validates filled values', () => {
     expect(schema.parse('52998224725').isValid()).toBe(true)
     expect(issue(schema.safeParse('123'))).toBe('CPF inválido')
+  })
+})
+
+describe.each([false, true])('Value Object input (notRequired: %s)', (notRequired) => {
+  const schema = transformSchema(CPF, undefined, notRequired)
+
+  it('accepts a valid one and rejects an invalid one', () => {
+    expect(schema.parse(CPF.create('52998224725')).value).toBe('52998224725')
+    expect(issue(schema.safeParse(CPF.create('52998224724')))).toBe('CPF inválido')
+  })
+
+  it('treats CPF.empty() like an empty string', () => {
+    expect(schema.safeParse(CPF.empty()).success).toBe(notRequired)
+  })
+
+  it('accepts a copy without the brand, as React Hook Form makes of default values', () => {
+    const copy = (vo: CPFValueObject) => Object.fromEntries(Object.entries(vo))
+    expect(CPF.is(copy(CPF.empty()))).toBe(false)
+    expect(schema.parse(copy(CPF.create('52998224725'))).value).toBe('52998224725')
+    expect(schema.safeParse(copy(CPF.empty())).success).toBe(notRequired)
+    expect(issue(schema.safeParse(copy(CPF.create('123'))))).toBe('CPF inválido')
+  })
+
+  it('rejects anything else that is not a string', () => {
+    for (const input of [52998224725, ['52998224725'], {}, { toJSON: 1 }, CNPJ.create('11222333000182')]) {
+      expect(schema.safeParse(input).success).toBe(false)
+    }
   })
 })

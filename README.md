@@ -91,12 +91,16 @@ if (cpf.isValid()) issueInvoice(cpf) // ok
 const schema = z.object({
   cpf: cpfTransformSchema(),                   // required, message 'CPF inválido'
   cnpj: cnpjTransformSchema('Confira o CNPJ'),
-  cns: cnsTransformSchema(undefined, true),    // '', null, undefined -> CNS.empty()
+  cns: cnsTransformSchema(undefined, true),    // blank -> CNS.empty()
   doc: transformSchema(CPF),                   // generic form, works with any document
 })
 
 schema.parse(form).cpf.getFormatted()
 ```
+
+A required schema outputs the `Valid<DOC>` type. Blank means `''`, `null`, `undefined`, spaces or an unfilled mask (`___.___.___-__`).
+
+Schemas accept a string or an existing Value Object (e.g. `CPF.empty()` as a form default). Numbers are rejected, because they lose leading zeros.
 
 ### Your own document
 

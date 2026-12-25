@@ -4,49 +4,63 @@
  * @module br-vo/zod
  */
 import { z } from 'zod'
-import type { Document } from './core'
+import type { Document, DocumentVO, ValidDocumentVO } from './core'
+import { unwrap } from './core/unwrap'
 import { CEP, CNH, CNPJ, CNS, CPF, PIS, PLACA, RENAVAM, TITULO } from './index'
 
+/** A required schema always outputs a valid document; an optional one may output an empty one. */
+type Output<K extends string, T extends string, NotRequired extends boolean> = NotRequired extends false
+  ? ValidDocumentVO<K, T>
+  : DocumentVO<K, T>
+
 /**
+ * Accepts a string or an existing Value Object (e.g. a form default).
+ *
  * @param doc - Any document namespace (CPF, CNPJ, CNH...)
  * @param message - Error message when invalid (default: the document's, e.g. 'CPF inválido')
- * @param notRequired - When true, '', null and undefined become `doc.empty()` instead of failing
+ * @param notRequired - When true, blank input ('', spaces, an unfilled mask, null, undefined)
+ *   becomes `doc.empty()` instead of failing
+ *
+ * The return type is spelled out so the published types work with zod 3 and 4.
  *
  * @example
  * const schema = z.object({ cpf: transformSchema(CPF), cnpj: transformSchema(CNPJ, undefined, true) })
  * schema.parse({ cpf: '529.982.247-25', cnpj: '' }).cpf.getValue() // '52998224725'
  */
-export function transformSchema<K extends string, T extends string>(
+export function transformSchema<K extends string, T extends string, NotRequired extends boolean = false>(
   doc: Document<K, T>,
   message: string = doc.message,
-  notRequired: boolean = false
-) {
-  const toString = (val: unknown) => (val === null || val === undefined ? '' : val)
-
-  if (notRequired) {
-    return z
-      .preprocess((val) => String(toString(val)), z.string())
-      .refine((val) => val === '' || doc.isValid(val), { message })
-      .transform((val) => (val === '' ? doc.empty() : doc.create(val)))
-  }
-
+  notRequired?: NotRequired
+): z.ZodType<Output<K, T, NotRequired>> {
   return z
-    .preprocess(toString, z.string().min(1, 'Campo obrigatório'))
-    .refine((val) => doc.isValid(val), { message })
-    .transform((val) => doc.create(val))
+    .preprocess((input) => unwrap(input) ?? '', z.string())
+    .superRefine((raw, ctx) => {
+      const blank = doc.normalize(raw) === ''
+      if (blank && !notRequired) ctx.addIssue({ code: 'custom', message: 'Campo obrigatório' })
+      if (!blank && !doc.isValid(raw)) ctx.addIssue({ code: 'custom', message })
+    })
+    .transform((raw) => doc.create(raw) as Output<K, T, NotRequired>)
 }
 
 /*
  * One schema per document, with the same names as the code copied by `npx br-vo add <doc> zod`.
  * Same parameters as transformSchema, without the document.
  */
-type Options = [message?: string, notRequired?: boolean]
-export const cpfTransformSchema = (...args: Options) => transformSchema(CPF, ...args)
-export const cnpjTransformSchema = (...args: Options) => transformSchema(CNPJ, ...args)
-export const cnhTransformSchema = (...args: Options) => transformSchema(CNH, ...args)
-export const renavamTransformSchema = (...args: Options) => transformSchema(RENAVAM, ...args)
-export const pisTransformSchema = (...args: Options) => transformSchema(PIS, ...args)
-export const tituloTransformSchema = (...args: Options) => transformSchema(TITULO, ...args)
-export const cnsTransformSchema = (...args: Options) => transformSchema(CNS, ...args)
-export const cepTransformSchema = (...args: Options) => transformSchema(CEP, ...args)
-export const placaTransformSchema = (...args: Options) => transformSchema(PLACA, ...args)
+type SchemaFactory<K extends string, T extends string> = <NotRequired extends boolean = false>(
+  message?: string,
+  notRequired?: NotRequired
+) => z.ZodType<Output<K, T, NotRequired>>
+
+function schemaOf<K extends string, T extends string>(doc: Document<K, T>): SchemaFactory<K, T> {
+  return (message, notRequired) => transformSchema(doc, message, notRequired)
+}
+
+export const cpfTransformSchema = schemaOf(CPF)
+export const cnpjTransformSchema = schemaOf(CNPJ)
+export const cnhTransformSchema = schemaOf(CNH)
+export const renavamTransformSchema = schemaOf(RENAVAM)
+export const pisTransformSchema = schemaOf(PIS)
+export const tituloTransformSchema = schemaOf(TITULO)
+export const cnsTransformSchema = schemaOf(CNS)
+export const cepTransformSchema = schemaOf(CEP)
+export const placaTransformSchema = schemaOf(PLACA)

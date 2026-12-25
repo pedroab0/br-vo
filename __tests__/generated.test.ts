@@ -48,7 +48,8 @@ type Namespace = {
   maskInput(v: string): string
   normalize(v: string): string
 }
-type Schema = (message?: string, notRequired?: boolean) => { safeParse(v: unknown): { success: boolean } }
+type Result = { success: boolean; data?: VO; error?: { issues: { message: string }[] } }
+type Schema = (message?: string, notRequired?: boolean) => { safeParse(v: unknown): Result }
 
 /** Fixture values plus random inputs around each document's length. */
 function inputs(name: string, length: number): string[] {
@@ -125,11 +126,15 @@ describe.each(DOCUMENTS as string[])('generated %s', (doc) => {
   it('has the same zod schema', () => {
     const ourSchema: Schema = require(path.join(OUT, doc, 'schemas'))[`${doc}TransformSchema`]
     const theirSchema = (pkgZod as unknown as Record<string, Schema>)[`${doc}TransformSchema`]!
-    for (const input of [...inputs(name, length), null, undefined]) {
-      for (const notRequired of [false, true]) {
-        expect(ourSchema(undefined, notRequired).safeParse(input).success).toBe(
-          theirSchema(undefined, notRequired).safeParse(input).success
-        )
+    const outcome = (r: Result) => (r.data ? snapshot(r.data) : r.error!.issues.map((i) => i.message))
+    const { valid, invalid } = CASES[name]!
+    for (const notRequired of [false, true]) {
+      const [a, b] = [ourSchema(undefined, notRequired), theirSchema(undefined, notRequired)]
+      for (const input of [...inputs(name, length), null, undefined, 123, {}]) {
+        expect([input, outcome(a.safeParse(input))]).toEqual([input, outcome(b.safeParse(input))])
+      }
+      for (const raw of ['', valid[0]![0], invalid[0]!]) {
+        expect([raw, outcome(a.safeParse(ours.create(raw)))]).toEqual([raw, outcome(b.safeParse(theirs.create(raw)))])
       }
     }
   })
