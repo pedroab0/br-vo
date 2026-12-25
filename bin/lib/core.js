@@ -61,13 +61,16 @@ function render(doc, addons, t) {
   ]
 }
 
+/** Git may check files out with CRLF on Windows; that is not a local change. */
+const toLF = (text) => text.replace(/\r\n/g, '\n')
+
 /** Classifies each rendered file as new / unchanged / modified against targetDir. */
 function plan(documents, addons, targetDir, t) {
   return documents.flatMap((doc) =>
     render(doc, addons, t).map(({ rel, content }) => {
       const dest = path.join(targetDir, rel)
       let status = 'new'
-      if (fs.existsSync(dest)) status = fs.readFileSync(dest, 'utf8') === content ? 'unchanged' : 'modified'
+      if (fs.existsSync(dest)) status = toLF(fs.readFileSync(dest, 'utf8')) === toLF(content) ? 'unchanged' : 'modified'
       return { module: doc, rel, content, dest, status }
     })
   )

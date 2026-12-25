@@ -77,7 +77,9 @@ function defaultIO() {
 function unifiedDiff(localFile, packageContent, label) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'br-vo-'))
   const packageFile = path.join(tmp, 'package')
-  fs.writeFileSync(packageFile, packageContent)
+  // Same line endings as the local file, so only real changes show up.
+  const crlf = fs.readFileSync(localFile, 'utf8').includes('\r\n')
+  fs.writeFileSync(packageFile, crlf ? packageContent.replace(/\r?\n/g, '\r\n') : packageContent)
   try {
     const r = spawnSync(
       'diff',

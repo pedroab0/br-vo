@@ -165,6 +165,19 @@ describe('br-vo CLI', () => {
       expect(sim.code).toBe(0)
     })
 
+    it('ignores CRLF line endings, except in real changes', async () => {
+      const cwd = makeTmp()
+      await runCli(cwd, ['add', 'cpf'])
+      const file = path.join(cwd, DEST, 'cpf/rules.ts')
+      fs.writeFileSync(file, read(cwd, 'cpf/rules.ts').replace(/\n/g, '\r\n'))
+      expect((await runCli(cwd, ['status', '--check'])).code).toBe(0)
+
+      fs.appendFileSync(file, '// mine\r\n')
+      const { out } = await runCli(cwd, ['add', 'cpf', '--diff'])
+      const changed = out.split('\n').filter((line) => /^ {4}[-+](?![-+])/.test(line))
+      expect(changed.map((line) => line.trim())).toEqual(['-// mine'])
+    })
+
     it('regenerates a generated barrel but keeps a customized one', async () => {
       const cwd = makeTmp()
       await runCli(cwd, ['add', 'cpf'])
