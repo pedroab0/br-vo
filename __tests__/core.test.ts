@@ -83,7 +83,8 @@ describe('namespace', () => {
 
   it('fromUnknown() only reads strings, whole numbers and Value Objects', () => {
     expect(CPF.fromUnknown(52998224725n).value).toBe('52998224725')
-    for (const junk of [529982247.25, -52998224725, NaN, true, {}, { toJSON: 1 }, ['52998224725'], Object.create(null), Symbol('x')]) {
+    const throws = () => { throw new Error('toJSON') }
+    for (const junk of [new Date(0), { toJSON: throws }, { value: '52998224725' }, 529982247.25, -52998224725, NaN, true, {}, { toJSON: 1 }, ['52998224725'], Object.create(null), Symbol('x')]) {
       expect(CPF.fromUnknown(junk).isEmpty()).toBe(true)
     }
   })

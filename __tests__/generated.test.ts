@@ -114,7 +114,8 @@ describe.each(DOCUMENTS as string[])('generated %s', (doc) => {
     expect(snapshot(ours.fromUnknown(theirs.create(bad)))).toEqual(snapshot(ours.create(bad)))
     expect(snapshot(theirs.fromUnknown(ours.create(bad)))).toEqual(snapshot(theirs.create(bad)))
     const number = Number(vo.value) // NaN for documents with letters
-    for (const input of [number, number + 0.5, -number, BigInt(12), true, {}, { toJSON: 1 }, [raw], undefined]) {
+    const { toJSON } = vo
+    for (const input of [number, number + 0.5, -number, BigInt(12), true, {}, { toJSON: 1 }, { toJSON }, { value: raw }, new Date(0), [raw], undefined]) {
       expect([input, snapshot(ours.fromUnknown(input))]).toEqual([input, snapshot(theirs.fromUnknown(input))])
     }
     expect(vo.equals(ours.create(raw))).toBe(true)
@@ -135,6 +136,9 @@ describe.each(DOCUMENTS as string[])('generated %s', (doc) => {
       for (const raw of ['', valid[0]![0], invalid[0]!]) {
         expect([raw, outcome(a.safeParse(ours.create(raw)))]).toEqual([raw, outcome(b.safeParse(theirs.create(raw)))])
       }
+      const other = doc === 'cpf' ? 'cnpj' : 'cpf'
+      const stranger = require(path.join(OUT, other))[other.toUpperCase()].empty()
+      expect(a.safeParse(stranger).success).toBe(false)
     }
   })
 

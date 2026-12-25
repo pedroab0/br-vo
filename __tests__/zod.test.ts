@@ -2,7 +2,7 @@
  * @fileoverview Zod integration: required and optional modes.
  */
 import { z } from 'zod'
-import { CNPJ, CPF, PLACA, type CPFValueObject, type ValidCPF } from '../src'
+import { CNPJ, CPF, PIS, PLACA, RENAVAM, type CPFValueObject, type ValidCPF } from '../src'
 import { cpfTransformSchema, transformSchema } from '../src/zod'
 
 const issue = (r: { success: boolean; error?: z.ZodError }) => r.error?.issues[0]?.message
@@ -79,8 +79,15 @@ describe.each([false, true])('Value Object input (notRequired: %s)', (notRequire
     expect(issue(schema.safeParse(copy(CPF.create('123'))))).toBe('CPF inválido')
   })
 
+  it('rejects the Value Object of another document, even when the number would be valid', () => {
+    const renavam = RENAVAM.create('63977168580')
+    expect(PIS.isValid(renavam.value)).toBe(true)
+    expect(transformSchema(PIS, undefined, notRequired).safeParse(renavam).success).toBe(false)
+    expect(schema.safeParse(CNPJ.empty()).success).toBe(false)
+  })
+
   it('rejects anything else that is not a string', () => {
-    for (const input of [52998224725, ['52998224725'], {}, { toJSON: 1 }, CNPJ.create('11222333000182')]) {
+    for (const input of [52998224725, ['52998224725'], {}, { toJSON: 1 }, new Date(0)]) {
       expect(schema.safeParse(input).success).toBe(false)
     }
   })

@@ -8,14 +8,14 @@
  */
 
 import { z } from 'zod'
-import { unwrap } from './factory/helpers/unwrap'
+import { isDocument, unwrap } from './factory/helpers/unwrap'
 import { __DOC__ } from './index'
 import { __DOC___MESSAGE } from './rules'
 import type { __DOC__ as __DOC__ValueObject, Valid__DOC__ } from './types'
 
 /**
- * Zod schema that turns a string, or an existing Value Object (e.g. a form
- * default), into a __DOC__ Value Object.
+ * Zod schema that turns a string, or an existing __DOC__ (e.g. a form default),
+ * into a __DOC__ Value Object.
  *
  * A required schema outputs Valid__DOC__; an optional one may output an empty __DOC__.
  *
@@ -34,7 +34,8 @@ export function __doc__TransformSchema<NotRequired extends boolean = false>(
   type Output = NotRequired extends false ? Valid__DOC__ : __DOC__ValueObject
 
   return z
-    .preprocess((input) => unwrap(input) ?? '', z.string())
+    // Another document's Value Object is left as is, so z.string() rejects it.
+    .preprocess((input) => (isDocument(input) && !__DOC__.is(input) ? input : (unwrap(input) ?? '')), z.string())
     .superRefine((raw, ctx) => {
       const blank = __DOC__.normalize(raw) === ''
       if (blank && !notRequired) ctx.addIssue({ code: 'custom', message: 'Campo obrigatório' })
