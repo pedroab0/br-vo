@@ -13,23 +13,14 @@ import type { __DOC___TYPES, __DOC__Type } from './rules'
  */
 export const DOCUMENT_BRAND = Symbol.for('@br-vo/document')
 
-/**
- * __DOC__ Value Object.
- *
- * Immutable object with validation state and utility methods.
- * Created via `__DOC__.create()`.
- */
-export interface __DOC__ {
+interface __DOC__Base {
   /** Tells documents apart: another document is never accepted as a __DOC__. */
   readonly kind: '__doc__'
   /** Normalized value: no mask, uppercase. */
   readonly value: string
-  readonly type: __DOC__Type
-  readonly valid: boolean
   getValue(): string
   /** Masked value, or '' when invalid. */
   getFormatted(): string
-  getType(): __DOC__Type
   /** Narrows to Valid__DOC__, so a valid __DOC__ can be required by type. */
   isValid(): this is Valid__DOC__
   isEmpty(): boolean
@@ -37,16 +28,30 @@ export interface __DOC__ {
   equals(other: __DOC__): boolean
   /** Same as getFormatted(). */
   toString(): string
-  /** Same as getValue(), so JSON keeps the raw value. */
+  /** Same as getValue(), so JSON stores the normalized value. */
   toJSON(): string
 }
 
 /**
  * A __DOC__ known to be valid. Use it in signatures that must not receive an
- * empty or invalid __DOC__; obtain it by checking `isValid()`.
+ * empty or invalid __DOC__; obtain it by checking `isValid()` or `valid`.
  */
-export interface Valid__DOC__ extends __DOC__ {
+export interface Valid__DOC__ extends __DOC__Base {
   readonly type: Exclude<__DOC__Type, typeof __DOC___TYPES.INVALID>
   readonly valid: true
   getType(): Exclude<__DOC__Type, typeof __DOC___TYPES.INVALID>
 }
+
+interface Invalid__DOC__ extends __DOC__Base {
+  readonly type: typeof __DOC___TYPES.INVALID
+  readonly valid: false
+  getType(): typeof __DOC___TYPES.INVALID
+}
+
+/**
+ * __DOC__ Value Object.
+ *
+ * Immutable object with validation state and utility methods.
+ * Created via `__DOC__.create()`.
+ */
+export type __DOC__ = Valid__DOC__ | Invalid__DOC__

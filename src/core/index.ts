@@ -20,18 +20,14 @@ export const DOCUMENT_BRAND = Symbol.for('@br-vo/document')
 
 const INVALID = 'invalid' as const
 
-/** Immutable Value Object for one document of kind `K` with format types `T`. */
-export interface DocumentVO<K extends string, T extends string> {
+interface DocumentBase<K extends string, T extends string> {
   /** The document, e.g. 'cpf'. A CPF is never accepted as a CNPJ, at runtime or in TypeScript. */
   readonly kind: K
   /** Normalized value (no mask, uppercase). */
   readonly value: string
-  readonly type: T | typeof INVALID
-  readonly valid: boolean
   getValue(): string
   /** Masked value, or '' when invalid. */
   getFormatted(): string
-  getType(): T | typeof INVALID
   /** Narrows to ValidDocumentVO, so valid documents can be required by type. */
   isValid(): this is ValidDocumentVO<K, T>
   isEmpty(): boolean
@@ -39,16 +35,25 @@ export interface DocumentVO<K extends string, T extends string> {
   equals(other: DocumentVO<K, T>): boolean
   /** Same as getFormatted(). */
   toString(): string
-  /** Same as getValue(), so JSON stores the raw value. */
+  /** Same as getValue(), so JSON stores the normalized value. */
   toJSON(): string
 }
 
-/** A DocumentVO known to be valid. Obtained by checking `isValid()`. */
-export interface ValidDocumentVO<K extends string, T extends string> extends DocumentVO<K, T> {
+/** A DocumentVO known to be valid, obtained by checking `isValid()` or `valid`. */
+export interface ValidDocumentVO<K extends string, T extends string> extends DocumentBase<K, T> {
   readonly type: T
   readonly valid: true
   getType(): T
 }
+
+interface InvalidDocumentVO<K extends string, T extends string> extends DocumentBase<K, T> {
+  readonly type: typeof INVALID
+  readonly valid: false
+  getType(): typeof INVALID
+}
+
+/** Immutable Value Object for one document of kind `K` with format types `T`. */
+export type DocumentVO<K extends string, T extends string> = ValidDocumentVO<K, T> | InvalidDocumentVO<K, T>
 
 /** What a document must declare; everything else is derived. */
 export type DocumentSpec<K extends string, T extends string> = {
@@ -130,7 +135,8 @@ export function defineDocument<K extends string, T extends string>(
       equals: (other: DocumentVO<K, T>) => is(other) && other.value === value,
       toString: () => formatted,
       toJSON: () => value,
-    })
+      // Cast: TypeScript does not see that `valid` and `type` go together.
+    }) as DocumentVO<K, T>
   }
 
   function is(value: unknown): value is DocumentVO<K, T> {

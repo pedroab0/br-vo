@@ -42,6 +42,13 @@ describe('Value Object', () => {
     pay(CPF.empty())
     if (!input.isValid()) throw new Error('unreachable')
     expect(pay(input)).toBe('numeric')
+
+    // The properties narrow like isValid() does.
+    const paid = [CPF.create('52998224725'), CPF.empty()].flatMap((cpf) => (cpf.valid ? [pay(cpf)] : []))
+    const again = [CPF.create('52998224725'), CPF.empty()].flatMap((cpf) => (cpf.type === 'invalid' ? [] : [pay(cpf)]))
+    const other = CPF.empty()
+    const invalid: 'invalid' = other.isValid() ? 'invalid' : other.type
+    expect([paid, again, invalid]).toEqual([['numeric'], ['numeric'], 'invalid'])
   })
 
   it('keeps invalid input normalized but unformatted', () => {
