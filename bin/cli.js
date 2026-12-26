@@ -11,7 +11,7 @@ const path = require('path')
 const readline = require('readline')
 const { spawnSync } = require('child_process')
 const { DOCUMENTS, ADDONS, MODULES } = require('./lib/manifest')
-const { detectLang, createTranslator } = require('./lib/messages')
+const { detectLang, createTranslator, printable } = require('./lib/messages')
 const core = require('./lib/core')
 
 const { CliError } = core
@@ -85,9 +85,10 @@ function unifiedDiff(localFile, packageContent, label) {
     const r = spawnSync(
       'diff',
       ['-u', '--label', `local/${label}`, '--label', `package/${label}`, localFile, packageFile],
-      { encoding: 'utf8' }
+      // cwd: Windows looks for diff.exe there first, and the project may have its own.
+      { encoding: 'utf8', cwd: tmp, maxBuffer: Infinity }
     )
-    return r.error ? null : r.stdout
+    return r.error ? null : printable(r.stdout.replace(/\r\n/g, '\n'))
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true })
   }
@@ -196,11 +197,10 @@ async function addModules(requested, opts, ctx, io, extra = {}) {
     } else if (f.status === 'modified' && !force) {
       say(c.yellow(`  ~ ${f.rel} ${t('file.kept')}`))
       counts.kept++
+    } else if (!dry && !core.write(f)) {
+      say(c.yellow(`  ~ ${f.rel} ${t('file.appeared')}`))
+      counts.kept++
     } else {
-      if (!dry) {
-        fs.mkdirSync(path.dirname(f.dest), { recursive: true })
-        fs.writeFileSync(f.dest, f.content)
-      }
       const note = f.status === 'modified' ? ` ${t('file.overwritten')}` : ''
       say(c.green(`  ${f.status === 'new' ? '✓' : '!'} ${f.rel}${note}`))
       counts.written++
@@ -219,16 +219,14 @@ async function addModules(requested, opts, ctx, io, extra = {}) {
         addons: union(Object.keys(ADDONS), after.addons, addons),
       }
     : after
-  if (regenerate) {
-    if (!dry) {
-      fs.mkdirSync(targetDir, { recursive: true })
-      const importPath = core.deriveImportPath(io.cwd, targetDir)
-      fs.writeFileSync(indexPath, core.buildIndex(installed, importPath))
-    }
-    say(c.green(`  ✓ ${t('index.generated')}`))
-  } else {
-    say(c.yellow(`  ~ ${t('index.kept')}`))
+  const index = {
+    dest: indexPath,
+    content: core.buildIndex(installed, core.deriveImportPath(io.cwd, targetDir)),
+    status: existing === null ? 'new' : 'modified',
   }
+  if (!regenerate) say(c.yellow(`  ~ ${t('index.kept')}`))
+  else if (!dry && !core.write(index)) say(c.yellow(`  ~ index.ts ${t('file.appeared')}`))
+  else say(c.green(`  ✓ ${t('index.generated')}`))
 
   const summary = t('summary.counts', counts)
   const key = opts.diff ? 'summary.diff' : opts.dryRun ? 'summary.dry' : 'summary.done'

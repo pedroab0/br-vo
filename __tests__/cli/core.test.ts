@@ -95,6 +95,12 @@ describe('deriveImportPath', () => {
     expect(core.deriveImportPath(cwd, path.join(cwd, 'src/domain'))).toBe('@/domain')
   })
 
+  it('reads a malformed tsconfig in linear time', () => {
+    const start = performance.now()
+    for (const text of ['{"a":"' + '\\"'.repeat(1e5), '{' + '/*'.repeat(1e5)]) expect(() => core.parseJsonc(text)).toThrow()
+    expect(performance.now() - start).toBeLessThan(1000) // about 10 ms; quadratic code takes many seconds
+  })
+
   it('falls back to a relative path without a usable alias', () => {
     const cwd = makeTmp()
     const target = path.join(cwd, 'lib/cnpj')

@@ -78,6 +78,18 @@ function plan(documents, addons, targetDir, t) {
   )
 }
 
+/** Writes a file; false when a new one is already there (created after the plan, or a broken link). */
+function write({ dest, content, status }) {
+  fs.mkdirSync(path.dirname(dest), { recursive: true })
+  try {
+    fs.writeFileSync(dest, content, { flag: status === 'new' ? 'wx' : 'w' })
+    return true
+  } catch (error) {
+    if (error.code === 'EEXIST') return false
+    throw error
+  }
+}
+
 /**
  * Either file marks a document as installed, so "update" can restore the other. A folder
  * without both is not ours: an index.ts or types.ts there may be the user's own code.
@@ -105,6 +117,8 @@ function installedModules(targetDir) {
 
 /** Builds the root index.ts for the installed documents. */
 function buildIndex({ documents, addons }, importPath = './documents') {
+  // The path comes from tsconfig or --dir and must not close the comment below.
+  if (/\*\/|[\r\n]/.test(importPath)) importPath = './documents'
   const example = (documents[0] || 'cpf').toUpperCase()
   const lines = [
     `${GENERATED_MARKER} — remove this line to keep your own edits.`,
@@ -138,7 +152,8 @@ function isIndexStale(targetDir) {
 function parseJsonc(text) {
   const clean = text
     // Strings are matched first and kept: "@/*" and "**/*.ts" are not comments.
-    .replace(/("(?:\\.|[^"\\])*")|\/\/.*$|\/\*[\s\S]*?\*\//gm, (_, string) => string || '')
+    // Unterminated ones match up to the end of the text, so each character is read once.
+    .replace(/("(?:\\.|[^"\\])*"?)|\/\/.*$|\/\*(?:[\s\S]*?\*\/|[\s\S]*)/gm, (_, string) => string || '')
     .replace(/,(\s*[}\]])/g, '$1')
   return JSON.parse(clean)
 }
@@ -196,6 +211,7 @@ module.exports = {
   walk,
   render,
   plan,
+  write,
   installedModules,
   missingAddonFiles,
   buildIndex,

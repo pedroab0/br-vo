@@ -6,6 +6,8 @@ import path from 'path'
 import { spawn, spawnSync } from 'child_process'
 import { makeTmp, runCli } from './helpers'
 
+const { run } = require('../../bin/cli.js')
+
 const DEST = 'src/domain/documents'
 const exists = (cwd: string, rel: string) => fs.existsSync(path.join(cwd, DEST, rel))
 const read = (cwd: string, rel: string) => fs.readFileSync(path.join(cwd, DEST, rel), 'utf8')
@@ -479,6 +481,65 @@ describe('br-vo CLI', () => {
       expect((await runCli(cwd, ['update', 'cpf', '--yes'])).code).toBe(0)
       expect((await runCli(cwd, ['update', 'zod', '--yes'])).code).toBe(0)
       expect(exists(cwd, 'cnh/schemas.ts')).toBe(true)
+    })
+  })
+
+  describe('hostile projects', () => {
+    it('does not write through a broken link', async () => {
+      const cwd = makeTmp()
+      const outside = path.join(makeTmp(), 'created')
+      fs.mkdirSync(path.join(cwd, DEST, 'cpf'), { recursive: true })
+      for (const file of ['index.ts', 'cpf/types.ts']) fs.symlinkSync(outside, path.join(cwd, DEST, file))
+      for (const flags of [[], ['--force', '--yes']]) {
+        const r = await runCli(cwd, ['add', 'cpf', ...flags])
+        expect(r.out).toMatch(/~ index\.ts .*broken link/)
+        expect(r.out).toMatch(/~ cpf\/types\.ts .*broken link/)
+        expect(fs.existsSync(outside)).toBe(false)
+      }
+      expect(exists(cwd, 'cpf/rules.ts')).toBe(true)
+    })
+
+    it('keeps files created while the confirmation is open', async () => {
+      const cwd = makeTmp()
+      await runCli(cwd, ['add', 'cpf'])
+      fs.appendFileSync(path.join(cwd, DEST, 'cpf/rules.ts'), '// mine\n')
+      for (const file of ['index.ts', 'cpf/types.ts']) fs.rmSync(path.join(cwd, DEST, file))
+      const ask = async () => {
+        for (const file of ['index.ts', 'cpf/types.ts']) fs.writeFileSync(path.join(cwd, DEST, file), '// new\n')
+        return 'y'
+      }
+      expect(await run(['update'], { cwd, env: {}, isTTY: true, color: false, log() {}, error() {}, ask })).toBe(0)
+      expect(read(cwd, 'cpf/rules.ts')).not.toContain('// mine')
+      expect([read(cwd, 'index.ts'), read(cwd, 'cpf/types.ts')]).toEqual(['// new\n', '// new\n'])
+    })
+
+    it('never lets a tsconfig alias out of the comment in index.ts', async () => {
+      for (const alias of ['*/ evil(); /*/*', '\nevil();\n/*']) {
+        const cwd = makeTmp()
+        fs.writeFileSync(path.join(cwd, 'tsconfig.json'), JSON.stringify({ compilerOptions: { paths: { [alias]: ['./src/*'] } } }))
+        await runCli(cwd, ['add', 'cpf'])
+        expect(read(cwd, 'index.ts')).not.toContain('evil')
+      }
+    })
+
+    it('does not send control characters of a file to the terminal', async () => {
+      const cwd = makeTmp()
+      await runCli(cwd, ['add', 'cpf'])
+      fs.appendFileSync(path.join(cwd, DEST, 'cpf/rules.ts'), '// \x1b]0;title\x07 \x9b2J a\rb\r\n')
+      const r = await runCli(cwd, ['update', '--diff'])
+      expect(r.out).toContain('title')
+      expect(r.out).not.toMatch(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/)
+      expect((await runCli(cwd, ['add', 'cpf\x1b[2J'])).err).toContain('cpf\uFFFD[2J')
+    })
+
+    // Windows looks for programs in the current folder first.
+    ;(process.platform === 'win32' ? it : it.skip)('never runs a "diff" found in the project', async () => {
+      const cwd = makeTmp()
+      await runCli(cwd, ['add', 'cpf'])
+      fs.appendFileSync(path.join(cwd, DEST, 'cpf/rules.ts'), '// mine\n')
+      fs.copyFileSync(path.join(process.env.SystemRoot!, 'System32/whoami.exe'), path.join(cwd, 'diff.exe'))
+      const r = spawnSync(process.execPath, [path.resolve(__dirname, '../../bin/cli.js'), 'update', '--diff'], { cwd, encoding: 'utf8' })
+      expect(r.stdout).toContain('-// mine')
     })
   })
 })

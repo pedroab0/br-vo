@@ -48,6 +48,7 @@ Options:
     'file.unchanged': '(unchanged)',
     'file.kept': '(differs from the package, kept; use --force to overwrite)',
     'file.overwritten': '(overwritten)',
+    'file.appeared': '(kept: it was created during this run, or is a broken link)',
     'index.generated': 'index.ts (generated)',
     'index.kept': 'index.ts (customized, kept; use --force to regenerate)',
     'confirm.header': 'These files differ from the package and will be overwritten:',
@@ -130,6 +131,7 @@ Opções:
     'file.unchanged': '(sem alterações)',
     'file.kept': '(difere do pacote, mantido; use --force para sobrescrever)',
     'file.overwritten': '(sobrescrito)',
+    'file.appeared': '(mantido: foi criado durante esta execução, ou é um link quebrado)',
     'index.generated': 'index.ts (gerado)',
     'index.kept': 'index.ts (personalizado, mantido; use --force para regenerar)',
     'confirm.header': 'Estes arquivos diferem do pacote e serão sobrescritos:',
@@ -176,11 +178,14 @@ function detectLang(explicit, env) {
   return /^pt/i.test(raw) ? 'pt' : 'en'
 }
 
+/** Replaces the characters a terminal obeys instead of showing; tabs and line breaks stay. */
+const printable = (text) => text.replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, '\uFFFD')
+
 /** Returns t(key, vars) bound to a language; unknown keys return the key. */
 function createTranslator(lang) {
   const dict = MESSAGES[lang] || MESSAGES.en
   return (key, vars = {}) =>
-    (dict[key] ?? MESSAGES.en[key] ?? key).replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''))
+    (dict[key] ?? MESSAGES.en[key] ?? key).replace(/\{(\w+)\}/g, (_, k) => printable(String(vars[k] ?? '')))
 }
 
-module.exports = { MESSAGES, detectLang, createTranslator }
+module.exports = { MESSAGES, detectLang, createTranslator, printable }
