@@ -1,7 +1,9 @@
 /**
- * @fileoverview __DOC__ factory entry point.
+ * @fileoverview The functions that create and recognize a __DOC__.
  *
- * @module domain/documents/__doc__/factory
+ * The files in ./helpers are internal and are not exported here.
+ *
+ * @module __doc__/factory
  */
 
 export { create__DOC__ } from './create__DOC__'

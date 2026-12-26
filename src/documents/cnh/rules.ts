@@ -3,7 +3,7 @@
  * This is the only CNH-specific file; the rest of the Value Object is the same
  * for every document.
  *
- * @module documents/cnh/rules
+ * @module cnh/rules
  */
 
 /** Length of the normalized value (no mask). */
@@ -24,17 +24,19 @@ export const CNH_ALPHANUMERIC = false
 /** Default validation message (Zod schema). */
 export const CNH_MESSAGE = 'CNH inválida'
 
+/** What `getType()` can return. */
 export const CNH_TYPES = Object.freeze({
   NUMERIC: 'numeric',
   INVALID: 'invalid',
 } as const)
 
+/** One of the values of CNH_TYPES. */
 export type CNHType = (typeof CNH_TYPES)[keyof typeof CNH_TYPES]
 
 /**
  * Validates a normalized CNH (11 digits).
  *
- * Algorithm (DENATRAN), mod 11:
+ * Algorithm in common use, mod 11 (no official text that describes it was found):
  * 1. 1st check digit: digits 1-9 × weights 9..1; remainder ≥ 10 → 0 and
  *    the 2nd digit gets a discount of 2
  * 2. 2nd check digit: digits 1-9 × weights 1..9, remainder minus the discount

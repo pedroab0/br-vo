@@ -1,7 +1,10 @@
 /**
- * @fileoverview __DOC__ Utility Helper: completeZeros
+ * @fileoverview completeZeros: gives back the leading zeros that a number lost.
  *
- * @module domain/documents/__doc__/utils/completeZeros
+ * Internal. It does nothing when __DOC___MIN_LENGTH equals __DOC___LENGTH in ../rules, which
+ * is how a document says that a short value is a mistake.
+ *
+ * @module __doc__/utils/completeZeros
  */
 
 import { __DOC___LENGTH, __DOC___MIN_LENGTH, __DOC___TYPES, validate__DOC__ } from '../rules'

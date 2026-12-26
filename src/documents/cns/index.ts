@@ -1,12 +1,17 @@
 /**
  * @fileoverview CNS namespace, built by the generic factory from ./rules.
- * @module br-vo/cns
  */
 import { defineDocument, type DocumentVO, type ValidDocumentVO } from '../../core'
 import { CNS_ALPHANUMERIC, CNS_LENGTH, CNS_MASK, CNS_MESSAGE, CNS_MIN_LENGTH, CNS_PATTERN, validateCNS, type CNSType } from './rules'
 
 export { CNS_TYPES, type CNSType } from './rules'
 
+/**
+ * CNS (Cartão Nacional de Saúde, Cartão SUS), validated like the ANS does.
+ *
+ * @example
+ * CNS.create('898001000010009').getType() // 'provisional'
+ */
 export const CNS = /* @__PURE__ */ defineDocument({
   kind: 'cns',
   message: CNS_MESSAGE,
@@ -18,5 +23,7 @@ export const CNS = /* @__PURE__ */ defineDocument({
   validate: validateCNS,
 })
 
+/** A CNS, valid or not. */
 export type CNSValueObject = DocumentVO<'cns', Exclude<CNSType, 'invalid'>>
+/** A CNS known to be valid, obtained by checking `isValid()` or `valid`. */
 export type ValidCNS = ValidDocumentVO<'cns', Exclude<CNSType, 'invalid'>>

@@ -1,6 +1,5 @@
 /**
  * @fileoverview Reads the value of a Value Object. Internal, not exported by the package.
- * @module br-vo/core/unwrap
  */
 
 /**

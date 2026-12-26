@@ -87,11 +87,11 @@ if (cpf.isValid()) issueInvoice(cpf) // ok
 
 ### Large batches
 
-Each document is an object with its own methods, about 750 bytes. That is nothing in a form or an API, but to keep hundreds of thousands of them in memory, keep the text instead: check it with `CPF.isValid(text)` and store `CPF.normalize(text)`.
+Each document is an object with its own methods, about 750 bytes. That is nothing in a form or an API, but to keep hundreds of thousands of them in memory, keep the text instead: check it with `CPF.isValid(text)` and keep `CPF.create(text).value`.
 
 ### Security
 
-- `CPF.isValid(raw)` ignores symbols, so `raw` may still carry other text: `CPF.isValid("529.982.247-25'--")` is `true`. Store and query with `getValue()` or `normalize()`, never with the raw input. `format()` does not validate, and returns an input it cannot mask as it came, with whatever text is in it.
+- `CPF.isValid(raw)` ignores symbols, so `raw` may still carry other text: `CPF.isValid("529.982.247-25'--")` is `true`. Store and query with `getValue()`, never with the raw input. `normalize()` is not a replacement: it does not restore missing leading zeros, so `RENAVAM.normalize('566335816')` differs from `RENAVAM.create('566335816').getValue()`. `format()` does not validate, and returns an input it cannot mask as it came, with whatever text is in it.
 - `ValidCPF` is checked by TypeScript only. Where data enters your system, use a schema, or `fromUnknown()` and `isValid()`.
 - `JSON.stringify()` and `console.log()` show the whole number, which is personal data (LGPD). Mask it before logging.
 

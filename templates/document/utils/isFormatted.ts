@@ -1,7 +1,9 @@
 /**
- * @fileoverview __DOC__ Utility Function: isFormatted
+ * @fileoverview isFormatted: asks "does this text already have the mask?".
  *
- * @module domain/documents/__doc__/utils/isFormatted
+ * It compares the text with the result of format(), so the mask is written only in ../rules.
+ *
+ * @module __doc__/utils/isFormatted
  */
 
 import { __DOC___PATTERN } from '../rules'

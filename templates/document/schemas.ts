@@ -1,10 +1,9 @@
 /**
- * @fileoverview __DOC__ Zod Validation Schema
+ * @fileoverview Zod schema for a __DOC__ field of a form or an API.
  *
- * Validates a raw string and transforms it into the __DOC__ Value Object.
  * Works with zod 3.23.8+ and 4.
  *
- * @module domain/documents/__doc__/schemas
+ * @module __doc__/schemas
  */
 
 import { z } from 'zod'

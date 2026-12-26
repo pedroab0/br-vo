@@ -1,7 +1,9 @@
 /**
- * @fileoverview __DOC__ string utilities: work on raw strings, no Value Object created.
+ * @fileoverview Functions for plain text: none of them creates a __DOC__.
  *
- * @module domain/documents/__doc__/utils
+ * applyMask and completeZeros are internal and are not exported here.
+ *
+ * @module __doc__/utils
  */
 
 export { format } from './format'

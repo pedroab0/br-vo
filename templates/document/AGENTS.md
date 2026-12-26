@@ -21,7 +21,7 @@ Always create __DOC__ Value Objects through the factory functions. Never build p
 ## 3. String utilities (no Value Object created)
 `__DOC__.isValid(raw)`, `__DOC__.format(raw)`, `__DOC__.isFormatted(raw)`, `__DOC__.maskInput(raw)` (progressive mask for inputs), `__DOC__.normalize(raw)`.
 
-`isValid(raw)` ignores symbols, so a valid `raw` may still carry other text. Store, query and display `getValue()`, `getFormatted()` or `normalize(raw)`, never `raw`. Do not log the document: it is personal data.
+`isValid(raw)` ignores symbols, so a valid `raw` may still carry other text. Store and query with `getValue()` and display `getFormatted()`, never `raw`. Do not store `normalize(raw)` either: it does not restore missing leading zeros, so the same document could be stored in two ways. Do not log the document: it is personal data.
 
 ## 4. Zod
 Only with the zod add-on, i.e. when this directory has `schemas.ts`.

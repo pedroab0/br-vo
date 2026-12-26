@@ -1,6 +1,8 @@
 /**
  * @fileoverview Shared valid/invalid values per document. Valid values were
- * cross-checked against validation-br, @brazilian-utils and js-brasil.
+ * compared with validation-br, @brazilian-utils and js-brasil. Some of those libraries refuse
+ * three títulos of SP/MG and four CNS listed here; for these the sources are the ones cited in
+ * the rules.ts of each document (TSE and ANS).
  */
 
 export type Case = {

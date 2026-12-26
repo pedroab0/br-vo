@@ -187,7 +187,10 @@ function planChanges(requested, opts, { t }, io, extra) {
   }
 }
 
-/** Asks before overwriting local edits; throws when the answer is no or nobody can answer. */
+/**
+ * Asks before overwriting local edits; throws when the answer is no or there is no terminal to
+ * ask in. It does not ask with --yes, or with --force outside a terminal.
+ */
 async function confirmOverwrite({ files, index, force, dry }, opts, { t, say }, io) {
   const overwritten = files.filter((f) => f.status === 'modified').map((f) => f.rel)
   if (index.custom && !index.keep) overwritten.push('index.ts')
@@ -237,7 +240,7 @@ function writeFiles({ files, force, dry }, opts, ctx) {
   return counts
 }
 
-/** Regenerates index.ts for everything installed (previous + new), unless the user customized it. */
+/** Regenerates index.ts for everything installed (previous + new), unless the user customized it and did not pass --force. */
 function writeIndex({ targetDir, after, dry, index }, opts, ctx, io) {
   const { t, c, say } = ctx
   if (index.status === 'linked') return say(c.yellow(`  ~ index.ts ${t('file.linked')}`))
@@ -250,8 +253,8 @@ function writeIndex({ targetDir, after, dry, index }, opts, ctx, io) {
 }
 
 /**
- * Generates the requested documents. Add-ons apply to every document written;
- * add-ons already installed are kept. Without documents, re-generates the installed ones.
+ * Generates the requested documents. Add-ons apply to every installed document,
+ * not only the requested ones, and those already installed are kept. Without documents, re-generates the installed ones.
  */
 async function addModules(requested, opts, ctx, io, extra = {}) {
   const { t, say } = ctx

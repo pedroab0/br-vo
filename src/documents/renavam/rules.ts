@@ -3,10 +3,10 @@
  * This is the only RENAVAM-specific file; the rest of the Value Object is the
  * same for every document.
  *
- * @module documents/renavam/rules
+ * @module renavam/rules
  */
 
-/** Length of the normalized value. Old 9-digit numbers must be left-padded with '00'. */
+/** Length of the normalized value (no mask). */
 export const RENAVAM_LENGTH = 11
 
 /** RENAVAMs issued before April 2013 have 9 digits; missing leading zeros are restored from this length on. */
@@ -24,11 +24,13 @@ export const RENAVAM_ALPHANUMERIC = false
 /** Default validation message (Zod schema). */
 export const RENAVAM_MESSAGE = 'RENAVAM inválido'
 
+/** What `getType()` can return. */
 export const RENAVAM_TYPES = Object.freeze({
   NUMERIC: 'numeric',
   INVALID: 'invalid',
 } as const)
 
+/** One of the values of RENAVAM_TYPES. */
 export type RENAVAMType = (typeof RENAVAM_TYPES)[keyof typeof RENAVAM_TYPES]
 
 const WEIGHTS = [3, 2, 9, 8, 7, 6, 5, 4, 3, 2]

@@ -4,7 +4,7 @@
  * CEP exists. This is the only CEP-specific file; the rest of the Value Object
  * is the same for every document.
  *
- * @module documents/cep/rules
+ * @module cep/rules
  */
 
 /** Length of the normalized value (no mask). */
@@ -25,11 +25,13 @@ export const CEP_ALPHANUMERIC = false
 /** Default validation message (Zod schema). */
 export const CEP_MESSAGE = 'CEP inválido'
 
+/** What `getType()` can return. */
 export const CEP_TYPES = Object.freeze({
   NUMERIC: 'numeric',
   INVALID: 'invalid',
 } as const)
 
+/** One of the values of CEP_TYPES. */
 export type CEPType = (typeof CEP_TYPES)[keyof typeof CEP_TYPES]
 
 /**

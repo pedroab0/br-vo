@@ -1,6 +1,5 @@
 /**
- * @fileoverview Zod schema that validates a raw string and transforms it into
- * the document's Value Object. Works with zod 3.23.8+ and 4.
+ * @fileoverview Zod schemas for form and API fields that hold a document. Works with zod 3.23.8+ and 4.
  * @module br-vo/zod
  */
 import { z } from 'zod'
@@ -23,11 +22,11 @@ type SchemaOptions<Required extends boolean> = {
 }
 
 /**
- * Accepts a string or an existing Value Object of the same document (e.g. a form default).
+ * Zod schema that validates a document and outputs its Value Object. Accepts a string or
+ * an existing Value Object of the same document (e.g. a form default).
  *
- * @param doc - Any document namespace (CPF, CNPJ, CNH...)
- *
- * The return type is spelled out so the published types work with zod 3 and 4.
+ * @param doc - Any document namespace: CPF, CNPJ or one made with `defineDocument`
+ * @param options - `message`, `requiredMessage` and `required`, all optional
  *
  * @example
  * const schema = z.object({ cpf: transformSchema(CPF), cnpj: transformSchema(CNPJ, { required: false }) })
@@ -37,6 +36,7 @@ export function transformSchema<K extends string, T extends string, Required ext
   doc: DocumentNamespace<K, T>,
   { message = doc.message, requiredMessage = 'Campo obrigatório', required }: SchemaOptions<Required> = {}
 ): z.ZodType<Output<K, T, Required>> {
+  // The return type is spelled out so the published types work with zod 3 and 4.
   const schema = z
     .preprocess((input) => schemaInput(input, doc.kind), z.string({ message }))
     .superRefine((raw, ctx) => {
@@ -60,14 +60,22 @@ function schemaOf<K extends string, T extends string>(doc: DocumentNamespace<K, 
 
 /*
  * One schema per document, with the same names as the code copied by `npx br-vo add <doc> zod`.
- * Same parameters as transformSchema, without the document.
  */
+/** Zod schema for a CPF. Same options as `transformSchema`: message, requiredMessage and required. */
 export const cpfTransformSchema = /* @__PURE__ */ schemaOf(CPF)
+/** Zod schema for a CNPJ. Same options as `transformSchema`: message, requiredMessage and required. */
 export const cnpjTransformSchema = /* @__PURE__ */ schemaOf(CNPJ)
+/** Zod schema for a CNH. Same options as `transformSchema`: message, requiredMessage and required. */
 export const cnhTransformSchema = /* @__PURE__ */ schemaOf(CNH)
+/** Zod schema for a RENAVAM. Same options as `transformSchema`: message, requiredMessage and required. */
 export const renavamTransformSchema = /* @__PURE__ */ schemaOf(RENAVAM)
+/** Zod schema for a PIS. Same options as `transformSchema`: message, requiredMessage and required. */
 export const pisTransformSchema = /* @__PURE__ */ schemaOf(PIS)
+/** Zod schema for a título de eleitor. Same options as `transformSchema`: message, requiredMessage and required. */
 export const tituloTransformSchema = /* @__PURE__ */ schemaOf(TITULO)
+/** Zod schema for a CNS. Same options as `transformSchema`: message, requiredMessage and required. */
 export const cnsTransformSchema = /* @__PURE__ */ schemaOf(CNS)
+/** Zod schema for a CEP. Same options as `transformSchema`: message, requiredMessage and required. */
 export const cepTransformSchema = /* @__PURE__ */ schemaOf(CEP)
+/** Zod schema for a vehicle plate. Same options as `transformSchema`: message, requiredMessage and required. */
 export const placaTransformSchema = /* @__PURE__ */ schemaOf(PLACA)

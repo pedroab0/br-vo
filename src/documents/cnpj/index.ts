@@ -1,12 +1,17 @@
 /**
  * @fileoverview CNPJ namespace, built by the generic factory from ./rules.
- * @module br-vo/cnpj
  */
 import { defineDocument, type DocumentVO, type ValidDocumentVO } from '../../core'
 import { CNPJ_ALPHANUMERIC, CNPJ_LENGTH, CNPJ_MASK, CNPJ_MESSAGE, CNPJ_MIN_LENGTH, CNPJ_PATTERN, validateCNPJ, type CNPJType } from './rules'
 
 export { CNPJ_TYPES, type CNPJType } from './rules'
 
+/**
+ * CNPJ, numeric or alphanumeric.
+ *
+ * @example
+ * CNPJ.create('12ABC34501DE35').getFormatted() // '12.ABC.345/01DE-35'
+ */
 export const CNPJ = /* @__PURE__ */ defineDocument({
   kind: 'cnpj',
   message: CNPJ_MESSAGE,
@@ -18,5 +23,7 @@ export const CNPJ = /* @__PURE__ */ defineDocument({
   validate: validateCNPJ,
 })
 
+/** A CNPJ, valid or not. */
 export type CNPJValueObject = DocumentVO<'cnpj', Exclude<CNPJType, 'invalid'>>
+/** A CNPJ known to be valid, obtained by checking `isValid()` or `valid`. */
 export type ValidCNPJ = ValidDocumentVO<'cnpj', Exclude<CNPJType, 'invalid'>>

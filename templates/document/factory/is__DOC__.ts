@@ -1,13 +1,17 @@
 /**
- * @fileoverview __DOC__ Factory Function: is__DOC__
+ * @fileoverview is__DOC__: asks "is this a __DOC__ object?".
  *
- * @module domain/documents/__doc__/factory/is__DOC__
+ * An invalid or empty __DOC__ is one too. To ask "is this text a valid __DOC__?", use
+ * isValid__DOC__().
+ *
+ * @module __doc__/factory/is__DOC__
  */
 
 import { DOCUMENT_BRAND, type __DOC__ } from '../types'
 
 /**
- * Type guard: true when the value is a __DOC__ Value Object (checks the brand).
+ * Type guard: true when the value is a __DOC__ Value Object, with the brand and frozen.
+ * A copy, such as { ...value }, is not one: fromUnknown() turns it back into a __DOC__.
  *
  * @example
  * if (is__DOC__(value)) value.getFormatted()

@@ -1,7 +1,9 @@
 /**
- * @fileoverview __DOC__ Factory Helper: unwrap
+ * @fileoverview unwrap and schemaInput: read a __DOC__ that comes from outside.
  *
- * @module domain/documents/__doc__/factory/helpers/unwrap
+ * Shared by fromUnknown() and the Zod schema, so both accept the same objects.
+ *
+ * @module __doc__/factory/helpers/unwrap
  */
 
 /**

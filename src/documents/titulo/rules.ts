@@ -3,7 +3,7 @@
  * This is the only TITULO-specific file; the rest of the Value Object is the
  * same for every document.
  *
- * @module documents/titulo/rules
+ * @module titulo/rules
  */
 
 /** Length of the normalized value: 8-digit sequence + 2-digit UF code + 2 check digits. */
@@ -24,11 +24,13 @@ export const TITULO_ALPHANUMERIC = false
 /** Default validation message (Zod schema). */
 export const TITULO_MESSAGE = 'Título de eleitor inválido'
 
+/** What `getType()` can return. */
 export const TITULO_TYPES = Object.freeze({
   NUMERIC: 'numeric',
   INVALID: 'invalid',
 } as const)
 
+/** One of the values of TITULO_TYPES. */
 export type TITULOType = (typeof TITULO_TYPES)[keyof typeof TITULO_TYPES]
 
 /**

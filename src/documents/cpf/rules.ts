@@ -3,7 +3,7 @@
  * This is the only CPF-specific file; the rest of the Value Object is the same
  * for every document.
  *
- * @module documents/cpf/rules
+ * @module cpf/rules
  */
 
 /** Length of the normalized value (no mask). */
@@ -24,11 +24,13 @@ export const CPF_ALPHANUMERIC = false
 /** Default validation message (Zod schema). */
 export const CPF_MESSAGE = 'CPF inválido'
 
+/** What `getType()` can return. */
 export const CPF_TYPES = Object.freeze({
   NUMERIC: 'numeric',
   INVALID: 'invalid',
 } as const)
 
+/** One of the values of CPF_TYPES. */
 export type CPFType = (typeof CPF_TYPES)[keyof typeof CPF_TYPES]
 
 /**

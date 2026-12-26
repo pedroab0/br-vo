@@ -1,7 +1,9 @@
 /**
- * @fileoverview __DOC__ Utility Function: maskInput
+ * @fileoverview maskInput: masks text while the user types.
  *
- * @module domain/documents/__doc__/utils/maskInput
+ * It masks incomplete text too, which format() returns unchanged.
+ *
+ * @module __doc__/utils/maskInput
  */
 
 import { __DOC___ALPHANUMERIC, __DOC___LENGTH } from '../rules'

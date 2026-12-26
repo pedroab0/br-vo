@@ -1,7 +1,9 @@
 /**
- * @fileoverview __DOC__ Factory Helper: create__DOC__Object
+ * @fileoverview create__DOC__Object: the only place that builds a __DOC__ object.
  *
- * @module domain/documents/__doc__/factory/helpers/create__DOC__Object
+ * It trusts its parameters: whoever calls it has already normalized and validated the value.
+ *
+ * @module __doc__/factory/helpers/create__DOC__Object
  */
 
 import { __DOC___TYPES, type __DOC__Type } from '../../rules'

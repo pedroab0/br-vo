@@ -3,7 +3,7 @@
  * This is the only PIS-specific file; the rest of the Value Object is the same
  * for every document.
  *
- * @module documents/pis/rules
+ * @module pis/rules
  */
 
 /** Length of the normalized value (no mask). */
@@ -24,11 +24,13 @@ export const PIS_ALPHANUMERIC = false
 /** Default validation message (Zod schema). */
 export const PIS_MESSAGE = 'PIS/PASEP inválido'
 
+/** What `getType()` can return. */
 export const PIS_TYPES = Object.freeze({
   NUMERIC: 'numeric',
   INVALID: 'invalid',
 } as const)
 
+/** One of the values of PIS_TYPES. */
 export type PISType = (typeof PIS_TYPES)[keyof typeof PIS_TYPES]
 
 const WEIGHTS = [3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
@@ -36,7 +38,7 @@ const WEIGHTS = [3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
 /**
  * Validates a normalized PIS/PASEP/NIT/NIS (11 digits).
  *
- * Algorithm (Caixa), mod 11:
+ * Algorithm (as published by the ANS, SIB-XML algorithms), mod 11:
  * 1. digits 1-10 × weights 3,2,9,8,7,6,5,4,3,2
  * 2. remainder < 2 → 0, otherwise 11 - remainder
  * Repeated sequences are rejected.

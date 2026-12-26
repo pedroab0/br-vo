@@ -1,7 +1,9 @@
 /**
- * @fileoverview __DOC__ Utility Helper: applyMask
+ * @fileoverview applyMask: writes characters into the mask of ../rules.
  *
- * @module domain/documents/__doc__/utils/applyMask
+ * Internal: format(), maskInput() and getFormatted() use it. It validates nothing.
+ *
+ * @module __doc__/utils/applyMask
  */
 
 import { __DOC___MASK } from '../rules'

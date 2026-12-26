@@ -1,7 +1,10 @@
 /**
- * @fileoverview __DOC__ Factory Function: isValid__DOC__
+ * @fileoverview isValid__DOC__: asks "is this text a valid __DOC__?".
  *
- * @module domain/documents/__doc__/factory/isValid__DOC__
+ * It follows the same steps as create__DOC__(), so both always agree. Symbols are ignored,
+ * so valid text may still carry others: store create__DOC__(text).value, not the text.
+ *
+ * @module __doc__/factory/isValid__DOC__
  */
 
 import { __DOC___LENGTH, __DOC___TYPES, validate__DOC__ } from '../rules'

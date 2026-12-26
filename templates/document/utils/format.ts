@@ -1,7 +1,10 @@
 /**
- * @fileoverview __DOC__ Utility Function: format
+ * @fileoverview format: masks text to show it.
  *
- * @module domain/documents/__doc__/utils/format
+ * Unlike getFormatted(), which gives '' for an invalid __DOC__, it does not validate and
+ * returns text it cannot mask as it came. For a field being typed, use maskInput().
+ *
+ * @module __doc__/utils/format
  */
 
 import { __DOC___LENGTH, __DOC___PATTERN } from '../rules'

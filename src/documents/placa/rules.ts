@@ -4,7 +4,7 @@
  * validation is structural. This is the only PLACA-specific file; the rest of
  * the Value Object is the same for every document.
  *
- * @module documents/placa/rules
+ * @module placa/rules
  */
 
 /** Length of the normalized value (no mask). */
@@ -28,12 +28,14 @@ export const PLACA_ALPHANUMERIC = true
 /** Default validation message (Zod schema). */
 export const PLACA_MESSAGE = 'Placa inválida'
 
+/** What `getType()` can return. */
 export const PLACA_TYPES = Object.freeze({
   OLD: 'old',
   MERCOSUL: 'mercosul',
   INVALID: 'invalid',
 } as const)
 
+/** One of the values of PLACA_TYPES. */
 export type PLACAType = (typeof PLACA_TYPES)[keyof typeof PLACA_TYPES]
 
 /**

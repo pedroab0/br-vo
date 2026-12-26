@@ -1,7 +1,10 @@
 /**
- * @fileoverview __DOC__ Factory Function: fromUnknown
+ * @fileoverview fromUnknown: reads data that TypeScript cannot check.
  *
- * @module domain/documents/__doc__/factory/fromUnknown
+ * Bad data becomes an invalid or empty __DOC__ instead of an error, so check isValid()
+ * afterwards. When you already have a string, create__DOC__() is enough.
+ *
+ * @module __doc__/factory/fromUnknown
  */
 
 import type { __DOC__ } from '../types'
@@ -15,7 +18,7 @@ import { is__DOC__ } from './is__DOC__'
  *
  * Returns the same object when it already is a __DOC__. Strings, non-negative whole
  * numbers and copies of a __DOC__ go through create__DOC__(); anything else, such as
- * another document, becomes empty__DOC__(). Use it to deserialize data from localStorage, APIs or any
+ * another document, becomes empty__DOC__(). Use it for data from localStorage, APIs or any
  * source whose type is uncertain.
  *
  * @example

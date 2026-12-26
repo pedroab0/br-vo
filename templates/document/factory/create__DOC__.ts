@@ -1,7 +1,10 @@
 /**
- * @fileoverview __DOC__ Factory Function: create__DOC__
+ * @fileoverview create__DOC__: turns text into a __DOC__.
  *
- * @module domain/documents/__doc__/factory/create__DOC__
+ * It normalizes the text, validates it with ../rules and builds the object.
+ * fromUnknown() and the Zod schema end here too, so every __DOC__ passes the same checks.
+ *
+ * @module __doc__/factory/create__DOC__
  */
 
 import { __DOC___LENGTH, __DOC___TYPES, validate__DOC__ } from '../rules'

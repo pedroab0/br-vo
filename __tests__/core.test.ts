@@ -1,5 +1,5 @@
 /**
- * @fileoverview Behavior shared by every document, exercised through CPF/CNPJ.
+ * @fileoverview Behavior shared by every document, exercised through a few of them.
  */
 import { describe, expect, it } from 'vitest'
 import { CNPJ, CPF, PIS, PLACA, RENAVAM, defineDocument, type ValidCPF } from '../src'

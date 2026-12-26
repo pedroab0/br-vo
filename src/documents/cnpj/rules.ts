@@ -4,7 +4,7 @@
  * This is the only CNPJ-specific file; the rest of the Value Object is the same
  * for every document.
  *
- * @module documents/cnpj/rules
+ * @module cnpj/rules
  */
 
 /** Length of the normalized value (no mask). */
@@ -25,12 +25,14 @@ export const CNPJ_ALPHANUMERIC = true
 /** Default validation message (Zod schema). */
 export const CNPJ_MESSAGE = 'CNPJ inválido'
 
+/** What `getType()` can return. */
 export const CNPJ_TYPES = Object.freeze({
   NUMERIC: 'numeric',
   ALPHANUMERIC: 'alphanumeric',
   INVALID: 'invalid',
 } as const)
 
+/** One of the values of CNPJ_TYPES. */
 export type CNPJType = (typeof CNPJ_TYPES)[keyof typeof CNPJ_TYPES]
 
 /** Weights of the 2nd check digit; the 1st uses the same list without the first item. */

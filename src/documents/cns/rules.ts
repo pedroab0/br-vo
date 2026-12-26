@@ -4,7 +4,7 @@
  * This is the only CNS-specific file; the rest of the Value Object is the same
  * for every document.
  *
- * @module documents/cns/rules
+ * @module cns/rules
  */
 
 /** Length of the normalized value (no mask). */
@@ -25,12 +25,14 @@ export const CNS_ALPHANUMERIC = false
 /** Default validation message (Zod schema). */
 export const CNS_MESSAGE = 'CNS inválido'
 
+/** What `getType()` can return. */
 export const CNS_TYPES = Object.freeze({
   DEFINITIVE: 'definitive',
   PROVISIONAL: 'provisional',
   INVALID: 'invalid',
 } as const)
 
+/** One of the values of CNS_TYPES. */
 export type CNSType = (typeof CNS_TYPES)[keyof typeof CNS_TYPES]
 
 /** Weights 15..1, one per digit. */

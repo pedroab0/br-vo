@@ -1,7 +1,10 @@
 /**
- * @fileoverview __DOC__ Factory Function: empty__DOC__
+ * @fileoverview empty__DOC__: the "no __DOC__ yet" state.
  *
- * @module domain/documents/__doc__/factory/empty__DOC__
+ * It is invalid like a wrong __DOC__; isEmpty() tells them apart. In a database, store it
+ * as null: its value is '', which collides in a unique column.
+ *
+ * @module __doc__/factory/empty__DOC__
  */
 
 import { __DOC___TYPES } from '../rules'
