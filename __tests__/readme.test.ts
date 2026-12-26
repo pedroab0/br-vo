@@ -28,7 +28,7 @@ describe('README', () => {
       expect([args, (await runCli(cwd, args!.trim().split(/\s+/))).err]).toEqual([args, ''])
     }
     for (const [flag] of readme.matchAll(/--[a-z][a-z-]+/g)) {
-      expect(() => parseArgs([flag, 'x'], (key: string) => key + flag)).not.toThrow()
+      expect(() => parseArgs([flag, 'en'], (key: string) => key + flag)).not.toThrow()
     }
   })
 })

@@ -11,7 +11,7 @@ const path = require('path')
 const readline = require('readline')
 const { spawnSync } = require('child_process')
 const { DOCUMENTS, ADDONS, MODULES } = require('./lib/manifest')
-const { detectLang, createTranslator, printable } = require('./lib/messages')
+const { MESSAGES, detectLang, createTranslator, printable } = require('./lib/messages')
 const core = require('./lib/core')
 
 const { CliError } = core
@@ -45,6 +45,7 @@ function parseArgs(argv, t) {
       if (!value || (inline === undefined && value.startsWith('-'))) {
         throw new CliError(t(flag === '--dir' ? 'err.dirRequired' : 'err.langRequired'))
       }
+      if (flag === '--lang' && !Object.hasOwn(MESSAGES, value)) throw new CliError(t('err.langRequired'))
       opts[flag.slice(2)] = value
     } else if (arg.startsWith('-')) throw new CliError(t('err.unknownOption', { name: arg }))
     else opts.positional.push(arg)
@@ -122,10 +123,11 @@ function listModules({ t, c, say }) {
 }
 
 /** Interactive picker used by `add` without arguments in a terminal. */
-async function selectModules({ t, say }, io) {
+async function selectModules({ t }, io) {
   const names = MODULES
-  say(`\n${t('select.header')}`)
-  names.forEach((n, i) => say(`  ${i + 1}) ${n.padEnd(8)} ${t(`mod.${n}`)}`))
+  // io.log, not say: --quiet must not hide what the question is about.
+  io.log(`\n${t('select.header')}`)
+  names.forEach((n, i) => io.log(`  ${i + 1}) ${n.padEnd(8)} ${t(`mod.${n}`)}`))
   const answer = await io.ask(`\n${t('select.prompt')}`)
   if (answer === null) throw new CliError(t('aborted'))
   const picked = answer
@@ -190,8 +192,10 @@ async function confirmOverwrite({ files, index, force, dry }, opts, { t, say }, 
   // Without a terminal nobody can answer, so only an explicit --force or --yes overwrites.
   if (!io.isTTY && opts.force) return
 
-  say(`⚠️  ${t('confirm.header')}`)
-  overwritten.forEach((rel) => say(`    ${rel}`))
+  // --quiet must not hide what the question is about.
+  const show = io.isTTY ? io.log : say
+  show(`⚠️  ${t('confirm.header')}`)
+  overwritten.forEach((rel) => show(`    ${rel}`))
   if (!io.isTTY) throw new CliError(t('err.confirmRequired', { count: overwritten.length }))
   const answer = await io.ask(`\n${t('confirm.prompt')}`)
   if (!/^(y|yes|s|sim)$/i.test(answer?.trim())) throw new CliError(t('aborted'))

@@ -23,7 +23,7 @@ Options:
   --dry-run      Show what would happen without touching the disk
   --diff         Like --dry-run, plus a diff of each file that differs
   --check        With "status": exit with code 1 when files diverge or nothing is installed
-  --quiet, -q    Only print errors
+  --quiet, -q    Only print errors and questions
   --lang <en|pt> Output language (default: from LANG)
   --help, -h     Show this help
   --version, -v  Show the version
@@ -106,7 +106,7 @@ Opções:
   --dry-run      Mostra o que aconteceria sem alterar o disco
   --diff         Como --dry-run, e mostra o diff de cada arquivo diferente
   --check        Com "status": sai com código 1 se houver divergência ou nada instalado
-  --quiet, -q    Imprime apenas erros
+  --quiet, -q    Imprime apenas erros e perguntas
   --lang <en|pt> Idioma da saída (padrão: conforme LANG)
   --help, -h     Mostra esta ajuda
   --version, -v  Mostra a versão

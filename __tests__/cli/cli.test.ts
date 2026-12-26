@@ -481,6 +481,36 @@ describe('br-vo CLI', () => {
     })
   })
 
+  describe('--quiet and --lang', () => {
+    it('--quiet still shows what a question is about', async () => {
+      const cwd = makeTmp()
+      const menu = await runCli(cwd, ['add', '--quiet'], { isTTY: true, answers: ['cpf'] })
+      expect(menu.out).toContain('1) cpf')
+      expect(menu.out).not.toContain('cpf/rules.ts')
+      fs.appendFileSync(path.join(cwd, DEST, 'cpf/rules.ts'), '// mine\n')
+      const question = await runCli(cwd, ['update', '--quiet'], { isTTY: true, answers: ['n'] })
+      expect(question.out).toContain('    cpf/rules.ts')
+      expect(read(cwd, 'cpf/rules.ts')).toContain('// mine')
+    })
+
+    it('--quiet prints nothing when there is no question', async () => {
+      const cwd = makeTmp()
+      expect((await runCli(cwd, ['add', 'cpf', '--quiet'], { isTTY: true })).out).toBe('')
+      fs.appendFileSync(path.join(cwd, DEST, 'cpf/rules.ts'), '// mine\n')
+      const refused = await runCli(cwd, ['update', '--quiet'])
+      expect([refused.code, refused.out]).toEqual([1, ''])
+      expect(refused.err).toContain('1 file(s) differ')
+    })
+
+    it('rejects a language that does not exist', async () => {
+      for (const args of [['--lang', 'fr'], ['--lang=fr']]) {
+        const r = await runCli(makeTmp(), ['list', ...args])
+        expect([r.code, r.out]).toEqual([1, ''])
+        expect(r.err).toContain('--lang requires "en" or "pt"')
+      }
+    })
+  })
+
   describe('hostile projects', () => {
     it('does not write through a broken link', async () => {
       const cwd = makeTmp()
