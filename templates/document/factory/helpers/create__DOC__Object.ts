@@ -5,7 +5,7 @@
  */
 
 import { __DOC___TYPES, type __DOC__Type } from '../../rules'
-import { __DOC___BRAND, type __DOC__ } from '../../types'
+import { DOCUMENT_BRAND, type __DOC__ } from '../../types'
 import { applyMask } from '../../utils/applyMask'
 import { is__DOC__ } from '../is__DOC__'
 
@@ -20,8 +20,9 @@ export function create__DOC__Object(value: string, type: __DOC__Type): __DOC__ {
   const valid = type !== __DOC___TYPES.INVALID
   const formatted = valid ? applyMask(value) : ''
 
-  const __doc__: __DOC__ = {
-    [__DOC___BRAND]: true as const,
+  const __doc__ = {
+    [DOCUMENT_BRAND]: '__doc__',
+    kind: '__doc__' as const,
     value,
     type,
     valid,

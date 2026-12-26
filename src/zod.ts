@@ -36,7 +36,7 @@ export function transformSchema<K extends string, T extends string, Required ext
   { message = doc.message, required }: SchemaOptions<Required> = {}
 ): z.ZodType<Output<K, T, Required>> {
   const schema = z
-    .preprocess((input) => schemaInput(input, doc.is), z.string())
+    .preprocess((input) => schemaInput(input, doc.kind), z.string())
     .superRefine((raw, ctx) => {
       const blank = doc.normalize(raw) === ''
       if (blank && required !== false) ctx.addIssue({ code: 'custom', message: 'Campo obrigatório' })

@@ -13,9 +13,9 @@ import { is__DOC__ } from './is__DOC__'
 /**
  * Converts an unknown value into a __DOC__ Value Object.
  *
- * Returns the same object when it already is a __DOC__. Strings, whole numbers
- * and other Value Objects go through create__DOC__(); anything else becomes
- * empty__DOC__(). Use it to deserialize data from localStorage, APIs or any
+ * Returns the same object when it already is a __DOC__. Strings, non-negative whole
+ * numbers and copies of a __DOC__ go through create__DOC__(); anything else, such as
+ * another document, becomes empty__DOC__(). Use it to deserialize data from localStorage, APIs or any
  * source whose type is uncertain.
  *
  * @example

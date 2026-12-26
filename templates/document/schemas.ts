@@ -34,7 +34,7 @@ export function __doc__TransformSchema<Required extends boolean = true>({
   type Output = Required extends true ? Valid__DOC__ : __DOC__ValueObject
 
   return z
-    .preprocess((input) => schemaInput(input, __DOC__.is), z.string())
+    .preprocess((input) => schemaInput(input), z.string())
     .superRefine((raw, ctx) => {
       const blank = __DOC__.normalize(raw) === ''
       if (blank && required !== false) ctx.addIssue({ code: 'custom', message: 'Campo obrigatório' })

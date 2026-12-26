@@ -83,12 +83,15 @@ describe.each([true, false])('Value Object input (required: %s)', (required) => 
   it('rejects the Value Object of another document, even when the number would be valid', () => {
     const renavam = RENAVAM.create('63977168580')
     expect(PIS.isValid(renavam.value)).toBe(true)
-    expect(transformSchema(PIS, { required }).safeParse(renavam).success).toBe(false)
+    for (const input of [renavam, Object.fromEntries(Object.entries(renavam)), Object.create(renavam)]) {
+      expect(transformSchema(PIS, { required }).safeParse(input).success).toBe(false)
+    }
     expect(schema.safeParse(CNPJ.empty()).success).toBe(false)
   })
 
   it('rejects anything else that is not a string', () => {
-    for (const input of [52998224725, ['52998224725'], {}, { toJSON: 1 }, new Date(0)]) {
+    const stranger = { value: '52998224725', toJSON: () => '52998224725' } // a Value Object of the user's own
+    for (const input of [52998224725, ['52998224725'], {}, { toJSON: 1 }, new Date(0), stranger]) {
       expect(schema.safeParse(input).success).toBe(false)
     }
   })

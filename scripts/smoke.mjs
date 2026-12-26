@@ -28,13 +28,21 @@ try {
   run('npx --no-install br-vo add all docs')
   run('npx --no-install br-vo status --check')
 
-  // The same types must come from the package and from the generated code.
+  // The package and the generated code export the same types.
   const docs = ['CPF', 'CNPJ', 'CNH', 'RENAVAM', 'PIS', 'TITULO', 'CNS', 'CEP', 'PLACA']
   const types = docs.flatMap((d) => [`Valid${d}`, `${d}ValueObject`, `${d}Type`]).join(', ')
   for (const [file, from] of [['pkg', 'br-vo'], ['copy', './src/domain/documents']]) {
     writeFileSync(path.join(cwd, `${file}.ts`), `import type { ${types} } from '${from}'\nexport type All = [${types}]\n`)
   }
   run(`node "${path.join(root, 'node_modules/typescript/bin/tsc')}" --noEmit --strict --target es2022 --module esnext --moduleResolution bundler pkg.ts copy.ts`)
+  // A document from the package fits where the generated code asks for one, and the other way around.
+  const swap = docs.map((d) => `export const ${d}s: [Pkg.${d}ValueObject, Copy.${d}ValueObject] = [Copy.${d}.empty(), Pkg.${d}.empty()]`)
+  writeFileSync(path.join(cwd, 'swap.ts'), ["import * as Pkg from 'br-vo'", "import * as Copy from './src/domain/documents'", ...swap].join('\n'))
+  run(`node "${path.join(root, 'node_modules/typescript/bin/tsc')}" --noEmit --strict --skipLibCheck --target es2022 --module esnext --moduleResolution bundler swap.ts`)
+  // The same goes for the CommonJS and ESM types of the package.
+  writeFileSync(path.join(cwd, 'cjs.cts'), "import { CPF } from 'br-vo'\nexport { CPF }\nexport const cpf = CPF.empty()\n")
+  writeFileSync(path.join(cwd, 'esm.mts'), "import { CPF } from 'br-vo'\nimport { transformSchema } from 'br-vo/zod'\nimport * as cjs from './cjs.cjs'\nCPF.empty().equals(cjs.cpf)\ntransformSchema(cjs.CPF)\n")
+  run(`node "${path.join(root, 'node_modules/typescript/bin/tsc')}" --noEmit --strict --skipLibCheck --target es2022 --module nodenext --moduleResolution nodenext cjs.cts esm.mts`)
   // Classic resolution ("moduleResolution": "node") reads typesVersions instead of exports.
   writeFileSync(path.join(cwd, 'classic.ts'), "import { cpfTransformSchema } from 'br-vo/zod'\ncpfTransformSchema()\n")
   run(`node "${path.join(root, 'node_modules/typescript/bin/tsc')}" --noEmit --strict --skipLibCheck --target es2022 --module commonjs --moduleResolution node classic.ts`)

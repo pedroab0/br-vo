@@ -112,7 +112,7 @@ describe('br-vo CLI', () => {
       expect(r.code).toBe(0)
       expect(exists(cwd, 'cpf/rules.ts')).toBe(true)
       expect(read(cwd, 'cpf/factory/createCPF.ts')).toContain('export function createCPF(')
-      expect(read(cwd, 'cpf/types.ts')).toContain("Symbol.for('@br-vo/cpf')")
+      expect(read(cwd, 'cpf/types.ts')).toContain("readonly kind: 'cpf'")
       expect(exists(cwd, 'cnpj')).toBe(false)
       expect(exists(cwd, 'cpf/schemas.ts')).toBe(false)
       expect(exists(cwd, 'cpf/AGENTS.md')).toBe(false)

@@ -1,7 +1,7 @@
 /**
  * @fileoverview Behavior shared by every document, exercised through CPF/CNPJ.
  */
-import { CNPJ, CPF, PLACA, RENAVAM, defineDocument, type ValidCPF } from '../src'
+import { CNPJ, CPF, PIS, PLACA, RENAVAM, defineDocument, type ValidCPF } from '../src'
 import { DOCUMENT_BRAND, applyMask, normalize } from '../src/core'
 
 describe('Value Object', () => {
@@ -19,8 +19,9 @@ describe('Value Object', () => {
 
   it('is frozen and branded with its kind', () => {
     expect(Object.isFrozen(cpf)).toBe(true)
-    expect(cpf[DOCUMENT_BRAND]).toBe('cpf')
-    expect(DOCUMENT_BRAND).toBe(Symbol.for('@br-vo/document')) // shared by the ESM and CJS builds
+    expect(cpf.kind).toBe('cpf')
+    expect(Object.getOwnPropertyDescriptor(cpf, DOCUMENT_BRAND)?.value).toBe('cpf')
+    expect(DOCUMENT_BRAND).toBe(Symbol.for('@br-vo/document')) // shared by the ESM and CJS builds and the generated code
     expect(Object.isFrozen(CPF)).toBe(true)
   })
 
@@ -69,6 +70,13 @@ describe('namespace', () => {
     expect(CPF.is({ value: '52998224725' })).toBe(false)
   })
 
+  it('is() rejects an object that only inherits from a Value Object', () => {
+    const cpf = CPF.create('52998224725')
+    const heir = Object.create(CPF.empty(), { value: { value: cpf.value, writable: true, enumerable: true } })
+    expect(CPF.is(heir)).toBe(false)
+    expect(cpf.equals(heir)).toBe(false)
+  })
+
   it('fromUnknown() reuses VOs and converts everything else', () => {
     const vo = CPF.create('52998224725')
     expect(CPF.fromUnknown(vo)).toBe(vo)
@@ -78,10 +86,13 @@ describe('namespace', () => {
     expect(CPF.fromUnknown(undefined).isEmpty()).toBe(true)
   })
 
-  it('fromUnknown() keeps the value of an invalid VO of another kind', () => {
-    const vo = CPF.fromUnknown(CNPJ.create('11222333000182'))
-    expect(vo.value).toBe('11222333000182')
-    expect(vo.isEmpty()).toBe(false)
+  it('fromUnknown() never turns one document into another, not even through a copy', () => {
+    const renavam = RENAVAM.create('63977168580')
+    expect(PIS.isValid(renavam.value)).toBe(true) // same check digit rule
+    for (const input of [renavam, { ...renavam }, Object.fromEntries(Object.entries(renavam)), Object.create(renavam)]) {
+      expect(PIS.fromUnknown(input).isEmpty()).toBe(true)
+      expect(RENAVAM.fromUnknown(input).value).toBe(renavam.value)
+    }
   })
 
   it('fromUnknown() only reads strings, whole numbers and Value Objects', () => {

@@ -35,7 +35,7 @@ type VO = {
   getFormatted(): string
   isEmpty(): boolean
   toJSON(): string
-  equals(o: unknown): boolean
+  equals(o: any): boolean
 }
 type Namespace = {
   create(v: string): VO
@@ -81,12 +81,12 @@ describe.each(DOCUMENTS as string[])('generated %s', (doc) => {
   const theirs = (pkg as unknown as Record<string, Namespace>)[name]!
   const length = theirs.create(CASES[name]!.valid[0]![0]).value.length
 
-  it('exports the namespace, types, brand and Value Object type', () => {
+  it('exports the same namespace and types', () => {
     // The package namespace also carries kind and message, used by transformSchema(doc).
     const shared = Object.keys(theirs).filter((k) => k !== 'kind' && k !== 'message')
     expect(Object.keys(ours).sort()).toEqual(shared.sort())
     expect(generated[`${name}_TYPES`]).toEqual((pkg as Record<string, unknown>)[`${name}_TYPES`])
-    expect(typeof generated[`${name}_BRAND`]).toBe('symbol')
+    expect(Object.keys(generated).sort()).toEqual([name, `${name}_TYPES`])
   })
 
   it('behaves like the package for every input', () => {
@@ -108,12 +108,19 @@ describe.each(DOCUMENTS as string[])('generated %s', (doc) => {
     const types: object = require(path.join(OUT, doc))[`${name}_TYPES`]
     for (const constant of [vo, ours, types]) expect(Object.isFrozen(constant)).toBe(true)
     expect(ours.is(vo)).toBe(true)
-    expect(ours.is(theirs.create(raw))).toBe(false)
+    // The package and the generated code recognize each other's documents.
+    expect(ours.is(theirs.create(raw))).toBe(true)
+    expect(theirs.is(vo)).toBe(true)
+    expect(ours.is({ ...vo, [Symbol.for('@br-vo/document')]: 'other' })).toBe(false)
+    expect(ours.is(Object.create(vo))).toBe(false)
     expect(ours.fromUnknown(vo)).toBe(vo)
     expect(snapshot(ours.fromUnknown(null))).toEqual(snapshot(ours.empty()))
-    const bad = CASES[name]!.invalid[0]!
-    expect(snapshot(ours.fromUnknown(theirs.create(bad)))).toEqual(snapshot(ours.create(bad)))
-    expect(snapshot(theirs.fromUnknown(ours.create(bad)))).toEqual(snapshot(theirs.create(bad)))
+    const other = name === 'CPF' ? pkg.CNPJ.create('11222333000181') : pkg.CPF.create('52998224725')
+    for (const input of [other, { ...other }, Object.fromEntries(Object.entries(other)), { value: raw, toJSON() {} }]) {
+      expect([ours.fromUnknown(input).isEmpty(), theirs.fromUnknown(input).isEmpty()]).toEqual([true, true])
+    }
+    const copy = Object.fromEntries(Object.entries(vo))
+    expect([ours.fromUnknown(copy).value, theirs.fromUnknown(copy).value]).toEqual([vo.value, vo.value])
     const number = Number(vo.value) // NaN for documents with letters
     const { toJSON } = vo
     for (const input of [number, number + 0.5, -number, BigInt(12), true, {}, { toJSON: 1 }, { toJSON }, { value: raw }, new Date(0), [raw], undefined]) {
@@ -130,7 +137,7 @@ describe.each(DOCUMENTS as string[])('generated %s', (doc) => {
     }
     expect(vo.equals(ours.create(raw))).toBe(true)
     expect(vo.equals(ours.empty())).toBe(false)
-    expect(vo.equals(theirs.create(raw))).toBe(false)
+    expect([vo.equals(theirs.create(raw)), theirs.create(raw).equals(vo)]).toEqual([true, true])
     expect(JSON.stringify({ vo })).toBe(JSON.stringify({ vo: vo.value }))
   })
 
@@ -145,7 +152,9 @@ describe.each(DOCUMENTS as string[])('generated %s', (doc) => {
         expect([input, outcome(a.safeParse(input))]).toEqual([input, outcome(b.safeParse(input))])
       }
       for (const raw of ['', valid[0]![0], invalid[0]!]) {
-        expect([raw, outcome(a.safeParse(ours.create(raw)))]).toEqual([raw, outcome(b.safeParse(theirs.create(raw)))])
+        const expected = [raw, outcome(b.safeParse(theirs.create(raw)))]
+        for (const vo of [ours.create(raw), theirs.create(raw)]) expect([raw, outcome(a.safeParse(vo))]).toEqual(expected)
+        expect([raw, outcome(b.safeParse(ours.create(raw)))]).toEqual(expected)
       }
       const other = doc === 'cpf' ? 'cnpj' : 'cpf'
       const stranger = require(path.join(OUT, other))[other.toUpperCase()].empty()

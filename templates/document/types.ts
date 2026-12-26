@@ -7,12 +7,11 @@
 import type { __DOC___TYPES, __DOC__Type } from './rules'
 
 /**
- * Branded type symbol for runtime __DOC__ identification.
- *
- * Uses Symbol.for() for cross-realm safety (works across iframes/modules).
- * Enables the type guard `is__DOC__()` to tell __DOC__ objects from plain objects.
+ * Runtime brand, with the document kind as its value. It tells a Value Object from a
+ * copy or a look-alike. Symbol.for() keeps it equal across realms and in the br-vo
+ * package, so both recognize each other's documents.
  */
-export const __DOC___BRAND = Symbol.for('@br-vo/__doc__')
+export const DOCUMENT_BRAND = Symbol.for('@br-vo/document')
 
 /**
  * __DOC__ Value Object.
@@ -21,7 +20,8 @@ export const __DOC___BRAND = Symbol.for('@br-vo/__doc__')
  * Created via `__DOC__.create()`.
  */
 export interface __DOC__ {
-  readonly [__DOC___BRAND]: true
+  /** Tells documents apart: another document is never accepted as a __DOC__. */
+  readonly kind: '__doc__'
   /** Normalized value: no mask, uppercase. */
   readonly value: string
   readonly type: __DOC__Type
