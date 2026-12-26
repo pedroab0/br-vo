@@ -22,11 +22,16 @@ import { is__DOC__ } from './is__DOC__'
  * const data = { ...parsed, __doc__: fromUnknown(parsed.__doc__) }
  */
 export function fromUnknown(value: unknown): __DOC__ {
-  if (is__DOC__(value)) return value
+  try {
+    if (is__DOC__(value)) return value
 
-  const raw = unwrap(value)
-  const isInteger =
-    (typeof raw === 'number' || typeof raw === 'bigint') && /^\d+$/.test(String(raw))
+    const raw = unwrap(value)
+    const isInteger =
+      (typeof raw === 'number' || typeof raw === 'bigint') && /^\d+$/.test(String(raw))
 
-  return typeof raw === 'string' || isInteger ? create__DOC__(String(raw)) : empty__DOC__()
+    return typeof raw === 'string' || isInteger ? create__DOC__(String(raw)) : empty__DOC__()
+  } catch {
+    // A getter or Proxy that throws is junk too.
+    return empty__DOC__()
+  }
 }

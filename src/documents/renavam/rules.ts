@@ -21,10 +21,10 @@ export const RENAVAM_ALPHANUMERIC = false
 /** Default validation message (Zod schema). */
 export const RENAVAM_MESSAGE = 'RENAVAM inválido'
 
-export const RENAVAM_TYPES = {
+export const RENAVAM_TYPES = Object.freeze({
   NUMERIC: 'numeric',
   INVALID: 'invalid',
-} as const
+} as const)
 
 export type RENAVAMType = (typeof RENAVAM_TYPES)[keyof typeof RENAVAM_TYPES]
 

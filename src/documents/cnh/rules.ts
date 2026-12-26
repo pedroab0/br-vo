@@ -21,10 +21,10 @@ export const CNH_ALPHANUMERIC = false
 /** Default validation message (Zod schema). */
 export const CNH_MESSAGE = 'CNH inválida'
 
-export const CNH_TYPES = {
+export const CNH_TYPES = Object.freeze({
   NUMERIC: 'numeric',
   INVALID: 'invalid',
-} as const
+} as const)
 
 export type CNHType = (typeof CNH_TYPES)[keyof typeof CNH_TYPES]
 

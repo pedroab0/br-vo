@@ -17,5 +17,5 @@ export function isFormatted(input: string): boolean {
   if (normalized.length !== __DOC___LENGTH) return false
   if (!__DOC___ALPHANUMERIC && /\D/.test(normalized)) return false
 
-  return format(input) === input.toUpperCase()
+  return format(input) === String(input).toUpperCase()
 }

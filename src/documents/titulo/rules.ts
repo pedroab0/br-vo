@@ -21,10 +21,10 @@ export const TITULO_ALPHANUMERIC = false
 /** Default validation message (Zod schema). */
 export const TITULO_MESSAGE = 'Título de eleitor inválido'
 
-export const TITULO_TYPES = {
+export const TITULO_TYPES = Object.freeze({
   NUMERIC: 'numeric',
   INVALID: 'invalid',
-} as const
+} as const)
 
 export type TITULOType = (typeof TITULO_TYPES)[keyof typeof TITULO_TYPES]
 

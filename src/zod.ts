@@ -5,7 +5,7 @@
  */
 import { z } from 'zod'
 import type { Document, DocumentVO, ValidDocumentVO } from './core'
-import { isDocument, unwrap } from './core/unwrap'
+import { schemaInput } from './core/unwrap'
 import { CEP, CNH, CNPJ, CNS, CPF, PIS, PLACA, RENAVAM, TITULO } from './index'
 
 /** A required schema always outputs a valid document; an optional one may output an empty one. */
@@ -33,8 +33,7 @@ export function transformSchema<K extends string, T extends string, NotRequired 
   notRequired?: NotRequired
 ): z.ZodType<Output<K, T, NotRequired>> {
   const schema = z
-    // Another document's Value Object is left as is, so z.string() rejects it.
-    .preprocess((input) => (isDocument(input) && !doc.is(input) ? input : (unwrap(input) ?? '')), z.string())
+    .preprocess((input) => schemaInput(input, doc.is), z.string())
     .superRefine((raw, ctx) => {
       const blank = doc.normalize(raw) === ''
       if (blank && !notRequired) ctx.addIssue({ code: 'custom', message: 'Campo obrigatório' })

@@ -22,11 +22,11 @@ export const CNPJ_ALPHANUMERIC = true
 /** Default validation message (Zod schema). */
 export const CNPJ_MESSAGE = 'CNPJ inválido'
 
-export const CNPJ_TYPES = {
+export const CNPJ_TYPES = Object.freeze({
   NUMERIC: 'numeric',
   ALPHANUMERIC: 'alphanumeric',
   INVALID: 'invalid',
-} as const
+} as const)
 
 export type CNPJType = (typeof CNPJ_TYPES)[keyof typeof CNPJ_TYPES]
 

@@ -19,7 +19,7 @@ import { format, isFormatted, maskInput, normalize } from './utils'
 /**
  * __DOC__ namespace: factories, validation and string utilities in one place.
  */
-export const __DOC__ = {
+export const __DOC__ = Object.freeze({
   create: create__DOC__,
   fromUnknown,
   empty: empty__DOC__,
@@ -30,7 +30,7 @@ export const __DOC__ = {
   isFormatted,
   maskInput,
   normalize,
-}
+})
 
 export { __DOC___TYPES } from './rules'
 export type { __DOC__Type } from './rules'

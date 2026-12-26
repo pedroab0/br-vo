@@ -22,11 +22,11 @@ export const CNS_ALPHANUMERIC = false
 /** Default validation message (Zod schema). */
 export const CNS_MESSAGE = 'CNS inválido'
 
-export const CNS_TYPES = {
+export const CNS_TYPES = Object.freeze({
   DEFINITIVE: 'definitive',
   PROVISIONAL: 'provisional',
   INVALID: 'invalid',
-} as const
+} as const)
 
 export type CNSType = (typeof CNS_TYPES)[keyof typeof CNS_TYPES]
 

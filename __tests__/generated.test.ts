@@ -105,7 +105,8 @@ describe.each(DOCUMENTS as string[])('generated %s', (doc) => {
   it('keeps the Value Object contract', () => {
     const raw = CASES[name]!.valid[0]![0]
     const vo = ours.create(raw)
-    expect(Object.isFrozen(vo)).toBe(true)
+    const types: object = require(path.join(OUT, doc))[`${name}_TYPES`]
+    for (const constant of [vo, ours, types]) expect(Object.isFrozen(constant)).toBe(true)
     expect(ours.is(vo)).toBe(true)
     expect(ours.is(theirs.create(raw))).toBe(false)
     expect(ours.fromUnknown(vo)).toBe(vo)
@@ -117,6 +118,15 @@ describe.each(DOCUMENTS as string[])('generated %s', (doc) => {
     const { toJSON } = vo
     for (const input of [number, number + 0.5, -number, BigInt(12), true, {}, { toJSON: 1 }, { toJSON }, { value: raw }, new Date(0), [raw], undefined]) {
       expect([input, snapshot(ours.fromUnknown(input))]).toEqual([input, snapshot(theirs.fromUnknown(input))])
+    }
+    const revoked = Proxy.revocable({}, {})
+    revoked.revoke()
+    for (const input of [{ toJSON, get value() { throw new Error('getter') } }, revoked.proxy]) {
+      expect(snapshot(ours.fromUnknown(input))).toEqual(snapshot(ours.empty()))
+      expect(snapshot(theirs.fromUnknown(input))).toEqual(snapshot(theirs.empty()))
+    }
+    for (const input of [Number(vo.value), null, {}] as unknown as string[]) {
+      expect(ours.isFormatted(input)).toBe(theirs.isFormatted(input))
     }
     expect(vo.equals(ours.create(raw))).toBe(true)
     expect(vo.equals(ours.empty())).toBe(false)
@@ -139,7 +149,10 @@ describe.each(DOCUMENTS as string[])('generated %s', (doc) => {
       }
       const other = doc === 'cpf' ? 'cnpj' : 'cpf'
       const stranger = require(path.join(OUT, other))[other.toUpperCase()].empty()
-      expect(a.safeParse(stranger).success).toBe(false)
+      const throws = { toJSON() {}, get value() { throw new Error('getter') } }
+      for (const input of [stranger, throws]) {
+        expect([a.safeParse(input).success, b.safeParse(input).success]).toEqual([false, false])
+      }
     }
   })
 

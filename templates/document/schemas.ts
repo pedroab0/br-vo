@@ -8,7 +8,7 @@
  */
 
 import { z } from 'zod'
-import { isDocument, unwrap } from './factory/helpers/unwrap'
+import { schemaInput } from './factory/helpers/unwrap'
 import { __DOC__ } from './index'
 import { __DOC___MESSAGE } from './rules'
 import type { __DOC__ as __DOC__ValueObject, Valid__DOC__ } from './types'
@@ -34,8 +34,7 @@ export function __doc__TransformSchema<NotRequired extends boolean = false>(
   type Output = NotRequired extends false ? Valid__DOC__ : __DOC__ValueObject
 
   return z
-    // Another document's Value Object is left as is, so z.string() rejects it.
-    .preprocess((input) => (isDocument(input) && !__DOC__.is(input) ? input : (unwrap(input) ?? '')), z.string())
+    .preprocess((input) => schemaInput(input, __DOC__.is), z.string())
     .superRefine((raw, ctx) => {
       const blank = __DOC__.normalize(raw) === ''
       if (blank && !notRequired) ctx.addIssue({ code: 'custom', message: 'Campo obrigatório' })

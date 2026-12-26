@@ -22,10 +22,10 @@ export const CEP_ALPHANUMERIC = false
 /** Default validation message (Zod schema). */
 export const CEP_MESSAGE = 'CEP inválido'
 
-export const CEP_TYPES = {
+export const CEP_TYPES = Object.freeze({
   NUMERIC: 'numeric',
   INVALID: 'invalid',
-} as const
+} as const)
 
 export type CEPType = (typeof CEP_TYPES)[keyof typeof CEP_TYPES]
 

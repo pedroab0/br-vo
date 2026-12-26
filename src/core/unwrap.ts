@@ -17,8 +17,20 @@ export function unwrap(value: unknown): unknown {
 }
 
 /** True for the Value Object of any document, by its brand (a copy without the brand is not one). */
-export function isDocument(value: unknown): boolean {
+function isDocument(value: unknown): boolean {
   if (typeof value !== 'object' || value === null) return false
 
   return Object.getOwnPropertySymbols(value).some((key) => String(key).startsWith('Symbol(@br-vo/'))
+}
+
+/**
+ * The text a schema validates. Another document's Value Object, or an object that
+ * cannot be read, becomes null, which z.string() rejects.
+ */
+export function schemaInput(input: unknown, is: (value: unknown) => boolean): unknown {
+  try {
+    return isDocument(input) && !is(input) ? null : (unwrap(input) ?? '')
+  } catch {
+    return null
+  }
 }

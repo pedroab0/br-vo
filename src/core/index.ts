@@ -144,10 +144,15 @@ export function defineDocument<K extends string, T extends string>(
   }
 
   function fromUnknown(value: unknown): DocumentVO<K, T> {
-    if (is(value)) return value
-    const raw = unwrap(value)
-    const isInteger = (typeof raw === 'number' || typeof raw === 'bigint') && /^\d+$/.test(String(raw))
-    return typeof raw === 'string' || isInteger ? create(String(raw)) : build('', INVALID)
+    try {
+      if (is(value)) return value
+      const raw = unwrap(value)
+      const isInteger = (typeof raw === 'number' || typeof raw === 'bigint') && /^\d+$/.test(String(raw))
+      return typeof raw === 'string' || isInteger ? create(String(raw)) : build('', INVALID)
+    } catch {
+      // A getter or Proxy that throws is junk too.
+      return build('', INVALID)
+    }
   }
 
   function format(input: string): string {
@@ -170,7 +175,7 @@ export function defineDocument<K extends string, T extends string>(
     isFormatted(input: string) {
       const value = normalize(input)
       if (value.length !== spec.length || (!spec.alphanumeric && /\D/.test(value))) return false
-      return format(input) === input.toUpperCase()
+      return format(input) === String(input).toUpperCase()
     },
     maskInput(input: string) {
       const chars = normalize(input)

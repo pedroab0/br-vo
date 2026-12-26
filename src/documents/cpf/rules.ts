@@ -21,10 +21,10 @@ export const CPF_ALPHANUMERIC = false
 /** Default validation message (Zod schema). */
 export const CPF_MESSAGE = 'CPF inválido'
 
-export const CPF_TYPES = {
+export const CPF_TYPES = Object.freeze({
   NUMERIC: 'numeric',
   INVALID: 'invalid',
-} as const
+} as const)
 
 export type CPFType = (typeof CPF_TYPES)[keyof typeof CPF_TYPES]
 

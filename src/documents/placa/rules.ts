@@ -25,11 +25,11 @@ export const PLACA_ALPHANUMERIC = true
 /** Default validation message (Zod schema). */
 export const PLACA_MESSAGE = 'Placa inválida'
 
-export const PLACA_TYPES = {
+export const PLACA_TYPES = Object.freeze({
   OLD: 'old',
   MERCOSUL: 'mercosul',
   INVALID: 'invalid',
-} as const
+} as const)
 
 export type PLACAType = (typeof PLACA_TYPES)[keyof typeof PLACA_TYPES]
 

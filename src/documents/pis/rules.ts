@@ -21,10 +21,10 @@ export const PIS_ALPHANUMERIC = false
 /** Default validation message (Zod schema). */
 export const PIS_MESSAGE = 'PIS/PASEP inválido'
 
-export const PIS_TYPES = {
+export const PIS_TYPES = Object.freeze({
   NUMERIC: 'numeric',
   INVALID: 'invalid',
-} as const
+} as const)
 
 export type PISType = (typeof PIS_TYPES)[keyof typeof PIS_TYPES]
 
