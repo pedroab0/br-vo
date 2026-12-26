@@ -19,25 +19,25 @@ import type { __DOC__ as __DOC__ValueObject, Valid__DOC__ } from './types'
  *
  * A required schema outputs Valid__DOC__; an optional one may output an empty __DOC__.
  *
- * @param message - Error message when invalid (default: __DOC___MESSAGE)
- * @param notRequired - When true, blank input ('', spaces, an unfilled mask, null,
- *   undefined) becomes `__DOC__.empty()` instead of failing
+ * @param options.message - Error message when invalid (default: __DOC___MESSAGE)
+ * @param options.required - When false, blank input ('', spaces, an unfilled mask,
+ *   null, undefined) becomes `__DOC__.empty()` instead of failing
  *
  * @example
  * const schema = z.object({ __doc__: __doc__TransformSchema() })
  * schema.parse({ __doc__: rawValue }).__doc__.getFormatted()
  */
-export function __doc__TransformSchema<NotRequired extends boolean = false>(
-  message: string = __DOC___MESSAGE,
-  notRequired?: NotRequired
-) {
-  type Output = NotRequired extends false ? Valid__DOC__ : __DOC__ValueObject
+export function __doc__TransformSchema<Required extends boolean = true>({
+  message = __DOC___MESSAGE,
+  required,
+}: { message?: string; required?: Required } = {}) {
+  type Output = Required extends true ? Valid__DOC__ : __DOC__ValueObject
 
   return z
     .preprocess((input) => schemaInput(input, __DOC__.is), z.string())
     .superRefine((raw, ctx) => {
       const blank = __DOC__.normalize(raw) === ''
-      if (blank && !notRequired) ctx.addIssue({ code: 'custom', message: 'Campo obrigatório' })
+      if (blank && required !== false) ctx.addIssue({ code: 'custom', message: 'Campo obrigatório' })
       if (!blank && !__DOC__.isValid(raw)) ctx.addIssue({ code: 'custom', message })
     })
     .transform((raw) => __DOC__.create(raw) as Output)

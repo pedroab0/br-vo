@@ -19,7 +19,7 @@ describe('transformSchema (required)', () => {
   it('uses the document message, or a custom one', () => {
     expect(issue(schema.safeParse('123'))).toBe('CPF inválido')
     expect(issue(transformSchema(PLACA).safeParse('X'))).toBe('Placa inválida')
-    expect(issue(transformSchema(CPF, 'Confira o CPF').safeParse('123'))).toBe('Confira o CPF')
+    expect(issue(transformSchema(CPF, { message: 'Confira o CPF' }).safeParse('123'))).toBe('Confira o CPF')
   })
 
   it('requires a value, with a single error', () => {
@@ -30,10 +30,11 @@ describe('transformSchema (required)', () => {
 
   it('outputs ValidCPF, unless the field is optional', () => {
     const valid: ValidCPF = cpfTransformSchema().parse('52998224725')
-    const optional: CPFValueObject = cpfTransformSchema(undefined, true).parse('')
+    const alsoValid: ValidCPF = cpfTransformSchema({ message: 'Confira' }).parse('52998224725')
+    const optional: CPFValueObject = cpfTransformSchema({ required: false }).parse('')
     // @ts-expect-error an optional field may be empty
     const wrong: ValidCPF = optional
-    expect([valid.getType(), wrong.isEmpty()]).toEqual(['numeric', true])
+    expect([valid.getType(), alsoValid.getType(), wrong.isEmpty()]).toEqual(['numeric', 'numeric', true])
   })
 
   it('works inside objects', () => {
@@ -43,8 +44,8 @@ describe('transformSchema (required)', () => {
   })
 })
 
-describe('transformSchema (notRequired)', () => {
-  const schema = transformSchema(CPF, undefined, true)
+describe('transformSchema (not required)', () => {
+  const schema = transformSchema(CPF, { required: false })
 
   it('maps empty values to CPF.empty()', () => {
     for (const blank of ['', '   ', '___.___.___-__', null, undefined]) {
@@ -59,8 +60,8 @@ describe('transformSchema (notRequired)', () => {
   })
 })
 
-describe.each([false, true])('Value Object input (notRequired: %s)', (notRequired) => {
-  const schema = transformSchema(CPF, undefined, notRequired)
+describe.each([true, false])('Value Object input (required: %s)', (required) => {
+  const schema = transformSchema(CPF, { required })
 
   it('accepts a valid one and rejects an invalid one', () => {
     expect(schema.parse(CPF.create('52998224725')).value).toBe('52998224725')
@@ -68,21 +69,21 @@ describe.each([false, true])('Value Object input (notRequired: %s)', (notRequire
   })
 
   it('treats CPF.empty() like an empty string', () => {
-    expect(schema.safeParse(CPF.empty()).success).toBe(notRequired)
+    expect(schema.safeParse(CPF.empty()).success).toBe(!required)
   })
 
   it('accepts a copy without the brand, as React Hook Form makes of default values', () => {
     const copy = (vo: CPFValueObject) => Object.fromEntries(Object.entries(vo))
     expect(CPF.is(copy(CPF.empty()))).toBe(false)
     expect(schema.parse(copy(CPF.create('52998224725'))).value).toBe('52998224725')
-    expect(schema.safeParse(copy(CPF.empty())).success).toBe(notRequired)
+    expect(schema.safeParse(copy(CPF.empty())).success).toBe(!required)
     expect(issue(schema.safeParse(copy(CPF.create('123'))))).toBe('CPF inválido')
   })
 
   it('rejects the Value Object of another document, even when the number would be valid', () => {
     const renavam = RENAVAM.create('63977168580')
     expect(PIS.isValid(renavam.value)).toBe(true)
-    expect(transformSchema(PIS, undefined, notRequired).safeParse(renavam).success).toBe(false)
+    expect(transformSchema(PIS, { required }).safeParse(renavam).success).toBe(false)
     expect(schema.safeParse(CNPJ.empty()).success).toBe(false)
   })
 

@@ -97,10 +97,10 @@ Report a vulnerability as described in [SECURITY.md](SECURITY.md).
 
 ```ts
 const schema = z.object({
-  cpf: cpfTransformSchema(),                   // required, message 'CPF inválido'
-  cnpj: cnpjTransformSchema('Confira o CNPJ'),
-  cns: cnsTransformSchema(undefined, true),    // blank -> CNS.empty()
-  doc: transformSchema(CPF),                   // generic form, works with any document
+  cpf: cpfTransformSchema(),                    // required, message 'CPF inválido'
+  cnpj: cnpjTransformSchema({ message: 'Confira o CNPJ' }),
+  cns: cnsTransformSchema({ required: false }), // blank -> CNS.empty()
+  doc: transformSchema(CPF),                    // generic form, works with any document
 })
 
 schema.parse(form).cpf.getFormatted()

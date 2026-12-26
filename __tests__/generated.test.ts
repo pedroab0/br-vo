@@ -49,7 +49,7 @@ type Namespace = {
   normalize(v: string): string
 }
 type Result = { success: boolean; data?: VO; error?: { issues: { message: string }[] } }
-type Schema = (message?: string, notRequired?: boolean) => { safeParse(v: unknown): Result }
+type Schema = (options?: { message?: string; required?: boolean }) => { safeParse(v: unknown): Result }
 
 /** Fixture values plus random inputs around each document's length. */
 function inputs(name: string, length: number): string[] {
@@ -139,8 +139,8 @@ describe.each(DOCUMENTS as string[])('generated %s', (doc) => {
     const theirSchema = (pkgZod as unknown as Record<string, Schema>)[`${doc}TransformSchema`]!
     const outcome = (r: Result) => (r.data ? snapshot(r.data) : r.error!.issues.map((i) => i.message))
     const { valid, invalid } = CASES[name]!
-    for (const notRequired of [false, true]) {
-      const [a, b] = [ourSchema(undefined, notRequired), theirSchema(undefined, notRequired)]
+    for (const required of [true, false]) {
+      const [a, b] = [ourSchema({ required }), theirSchema({ required })]
       for (const input of [...inputs(name, length), null, undefined, 123, {}]) {
         expect([input, outcome(a.safeParse(input))]).toEqual([input, outcome(b.safeParse(input))])
       }

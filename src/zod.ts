@@ -9,53 +9,55 @@ import { schemaInput } from './core/unwrap'
 import { CEP, CNH, CNPJ, CNS, CPF, PIS, PLACA, RENAVAM, TITULO } from './index'
 
 /** A required schema always outputs a valid document; an optional one may output an empty one. */
-type Output<K extends string, T extends string, NotRequired extends boolean> = NotRequired extends false
+type Output<K extends string, T extends string, Required extends boolean> = Required extends true
   ? ValidDocumentVO<K, T>
   : DocumentVO<K, T>
+
+type SchemaOptions<Required extends boolean> = {
+  /** Error message when invalid. Default: the document's, e.g. 'CPF inválido'. */
+  message?: string
+  /** When false, blank input ('', spaces, an unfilled mask, null, undefined) becomes `doc.empty()` instead of failing. */
+  required?: Required
+}
 
 /**
  * Accepts a string or an existing Value Object of the same document (e.g. a form default).
  *
  * @param doc - Any document namespace (CPF, CNPJ, CNH...)
- * @param message - Error message when invalid (default: the document's, e.g. 'CPF inválido')
- * @param notRequired - When true, blank input ('', spaces, an unfilled mask, null, undefined)
- *   becomes `doc.empty()` instead of failing
  *
  * The return type is spelled out so the published types work with zod 3 and 4.
  *
  * @example
- * const schema = z.object({ cpf: transformSchema(CPF), cnpj: transformSchema(CNPJ, undefined, true) })
+ * const schema = z.object({ cpf: transformSchema(CPF), cnpj: transformSchema(CNPJ, { required: false }) })
  * schema.parse({ cpf: '529.982.247-25', cnpj: '' }).cpf.getValue() // '52998224725'
  */
-export function transformSchema<K extends string, T extends string, NotRequired extends boolean = false>(
+export function transformSchema<K extends string, T extends string, Required extends boolean = true>(
   doc: DocumentNamespace<K, T>,
-  message: string = doc.message,
-  notRequired?: NotRequired
-): z.ZodType<Output<K, T, NotRequired>> {
+  { message = doc.message, required }: SchemaOptions<Required> = {}
+): z.ZodType<Output<K, T, Required>> {
   const schema = z
     .preprocess((input) => schemaInput(input, doc.is), z.string())
     .superRefine((raw, ctx) => {
       const blank = doc.normalize(raw) === ''
-      if (blank && !notRequired) ctx.addIssue({ code: 'custom', message: 'Campo obrigatório' })
+      if (blank && required !== false) ctx.addIssue({ code: 'custom', message: 'Campo obrigatório' })
       if (!blank && !doc.isValid(raw)) ctx.addIssue({ code: 'custom', message })
     })
-    .transform((raw) => doc.create(raw) as Output<K, T, NotRequired>)
+    .transform((raw) => doc.create(raw) as Output<K, T, Required>)
 
   // Cast: a zod 3 ZodType also states the input type, which is not the document.
-  return schema as z.ZodType<Output<K, T, NotRequired>>
+  return schema as z.ZodType<Output<K, T, Required>>
 }
 
 /*
  * One schema per document, with the same names as the code copied by `npx br-vo add <doc> zod`.
  * Same parameters as transformSchema, without the document.
  */
-type SchemaFactory<K extends string, T extends string> = <NotRequired extends boolean = false>(
-  message?: string,
-  notRequired?: NotRequired
-) => z.ZodType<Output<K, T, NotRequired>>
+type SchemaFactory<K extends string, T extends string> = <Required extends boolean = true>(
+  options?: SchemaOptions<Required>
+) => z.ZodType<Output<K, T, Required>>
 
 function schemaOf<K extends string, T extends string>(doc: DocumentNamespace<K, T>): SchemaFactory<K, T> {
-  return (message, notRequired) => transformSchema(doc, message, notRequired)
+  return (options) => transformSchema(doc, options)
 }
 
 export const cpfTransformSchema = /* @__PURE__ */ schemaOf(CPF)

@@ -25,7 +25,7 @@ Always create __DOC__ Value Objects through the factory functions. Never build p
 ## 4. Zod
 Only with the zod add-on, i.e. when this directory has `schemas.ts`.
 
-`__doc__TransformSchema(message?, notRequired?)` from `./schemas` validates and transforms into the Value Object. With `notRequired: true`, blank input ('', spaces, an unfilled mask, null, undefined) becomes `__DOC__.empty()`; otherwise the output type is `Valid__DOC__`. Accepts strings and __DOC__ Value Objects; numbers and Value Objects of other documents are rejected.
+`__doc__TransformSchema({ message?, required? })` from `./schemas` validates and transforms into the Value Object. With `required: false`, blank input ('', spaces, an unfilled mask, null, undefined) becomes `__DOC__.empty()`; otherwise the output type is `Valid__DOC__`. Accepts strings and __DOC__ Value Objects; numbers and Value Objects of other documents are rejected.
 
 ## 5. Changing the rules
 Edit only `rules.ts` to change the length, mask, accepted characters or check digit. `npx br-vo status` shows which files differ from the package.
