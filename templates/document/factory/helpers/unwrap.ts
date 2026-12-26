@@ -25,7 +25,7 @@ export function schemaInput(input: unknown): unknown {
   try {
     return unwrap(input) ?? ''
   } catch {
-    // A getter or Proxy that throws.
+    // Reading a field of an unknown object can throw. Treat it as invalid data.
     return null
   }
 }

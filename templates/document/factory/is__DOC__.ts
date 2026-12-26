@@ -20,7 +20,7 @@ export function is__DOC__(value: unknown): value is __DOC__ {
   return (
     value !== null &&
     typeof value === 'object' &&
-    // Frozen, with a brand of its own: a copy or an object that inherits from a Value Object can be changed.
+    // A copy keeps the brand but can be changed, so only the frozen original counts.
     Object.isFrozen(value) &&
     Object.getOwnPropertyDescriptor(value, DOCUMENT_BRAND)?.value === '__doc__'
   )

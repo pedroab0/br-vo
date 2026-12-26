@@ -30,7 +30,7 @@ export function fromUnknown(value: unknown): __DOC__ {
     if (is__DOC__(value)) return value
     raw = unwrap(value)
   } catch {
-    // A getter or Proxy that throws is junk too.
+    // Reading a field of an unknown object can throw. Treat it as invalid data.
   }
 
   const isInteger =

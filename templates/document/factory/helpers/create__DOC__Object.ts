@@ -62,6 +62,6 @@ export function create__DOC__Object(value: string, type: __DOC__Type): __DOC__ {
     },
   }
 
-  // Cast: TypeScript does not see that `valid` and `type` go together.
+  // Cast: `valid` is computed from `type`, but TypeScript checks each one on its own.
   return Object.freeze(__doc__) as __DOC__
 }

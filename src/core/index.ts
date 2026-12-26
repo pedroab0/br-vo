@@ -179,7 +179,7 @@ export function defineDocument<K extends string, T extends string>(
       equals: (other: DocumentVO<K, T>) => is(other) && other.value === value,
       toString: () => formatted,
       toJSON: () => value,
-      // Cast: TypeScript does not see that `valid` and `type` go together.
+      // Cast: `valid` is computed from `type`, but TypeScript checks each one on its own.
     }) as DocumentVO<K, T>
   }
 
@@ -187,7 +187,7 @@ export function defineDocument<K extends string, T extends string>(
     return (
       value !== null &&
       typeof value === 'object' &&
-      // Frozen, with a brand of its own: a copy or an object that inherits from a Value Object can be changed.
+      // A copy keeps the brand but can be changed, so only the frozen original counts.
       Object.isFrozen(value) &&
       Object.getOwnPropertyDescriptor(value, DOCUMENT_BRAND)?.value === spec.kind
     )
@@ -204,7 +204,7 @@ export function defineDocument<K extends string, T extends string>(
       if (is(value)) return value
       raw = unwrap(value, spec.kind)
     } catch {
-      // A getter or Proxy that throws is junk too.
+      // Reading a field of an unknown object can throw. Treat it as invalid data.
     }
     const isInteger = (typeof raw === 'number' || typeof raw === 'bigint') && /^\d+$/.test(String(raw))
     return typeof raw === 'string' || isInteger ? create(String(raw)) : build('', INVALID)
