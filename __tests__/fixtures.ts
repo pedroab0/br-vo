@@ -66,7 +66,7 @@ export const CASES: Record<string, Case> = {
       ['233204132801', '2332 0413 2801', 'numeric'], // UF 28, remainder 10
       ['338319731953', '3383 1973 1953', 'numeric'],
     ],
-    invalid: ['0019', '102385010672', '326748830108', '123456782900', '123456780000', '123456780094', '102385012976'], // last two: UF 00 and 29, right DVs
+    invalid: ['0019', '102385010672', '326748830108', '123456782900', '123456780000', '123456780094', '102385012976', '000000000116', '000000000302', '00116'], // UF 00 and 29, then sequence zero, all with the right DVs
   },
   CNS: {
     valid: [
@@ -87,7 +87,7 @@ export const CASES: Record<string, Case> = {
       ['01000-000', '01000-000', 'numeric'], // first one of the first region
       ['44444-444', '44444-444', 'numeric'], // exists, in Santo Antônio de Jesus (BA)
     ],
-    invalid: ['00000-000', '0131010', 'ABCDE123'],
+    invalid: ['00000-000', '00999-999', '0131010', 'ABCDE123'],
   },
   PLACA: {
     valid: [

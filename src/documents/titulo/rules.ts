@@ -43,14 +43,14 @@ export type TITULOType = (typeof TITULO_TYPES)[keyof typeof TITULO_TYPES]
  * 2. 1st check digit: digits 1-8 × weights 2..9
  * 3. 2nd check digit: UF digits × 7, 8 and the 1st check digit × 9
  * 4. remainder 10 → 0; for SP (01) and MG (02) remainder 0 → 1
- * Repeated sequences are rejected, and so are 13-digit títulos, which some libraries
+ * Repeated digits and the sequence 00000000 are rejected, and so are 13-digit títulos, which some libraries
  * accept for SP and MG: the resolution limits the number to 12 digits.
  *
  * @example
  * validateTITULO('102385010671') // 'numeric'
  */
 export function validateTITULO(value: string): TITULOType {
-  if (!TITULO_PATTERN.test(value) || /^(\d)\1+$/.test(value)) return TITULO_TYPES.INVALID
+  if (!TITULO_PATTERN.test(value) || /^(\d)\1+$|^0{8}/.test(value)) return TITULO_TYPES.INVALID
 
   const digits = Array.from(value, Number)
   const uf = Number(value.slice(8, 10))

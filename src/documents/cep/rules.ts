@@ -33,11 +33,12 @@ export const CEP_TYPES = Object.freeze({
 export type CEPType = (typeof CEP_TYPES)[keyof typeof CEP_TYPES]
 
 /**
- * Validates a normalized CEP: 8 digits, not all zeros.
+ * Validates a normalized CEP: 8 digits, not starting with 00 (the first region starts
+ * at 01000-000). Repeated digits are accepted, because 44444-444 is a real CEP.
  *
  * @example
  * validateCEP('01310100') // 'numeric'
  */
 export function validateCEP(value: string): CEPType {
-  return CEP_PATTERN.test(value) && value !== '00000000' ? CEP_TYPES.NUMERIC : CEP_TYPES.INVALID
+  return CEP_PATTERN.test(value) && !value.startsWith('00') ? CEP_TYPES.NUMERIC : CEP_TYPES.INVALID
 }
