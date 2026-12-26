@@ -66,23 +66,35 @@ function render(doc, addons, t) {
 /** Git may check files out with CRLF on Windows; that is not a local change. */
 const toLF = (text) => text.replace(/\r\n/g, '\n')
 
-/** Classifies each rendered file as new / unchanged / modified against targetDir. */
+const isLink = (file) => Boolean(fs.lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink())
+
+/**
+ * True when a file, or a folder on the way from targetDir to it, is a link. It may lead out
+ * of the project, so it is neither read nor written. targetDir itself may be a link: in a
+ * monorepo the owner can point it to a shared package.
+ */
+function isLinked(targetDir, rel) {
+  const parts = rel.split('/')
+  return parts.some((_, i) => isLink(path.join(targetDir, ...parts.slice(0, i + 1))))
+}
+
+/** Classifies each rendered file as new / unchanged / modified / linked against targetDir. */
 function plan(documents, addons, targetDir, t) {
   return documents.flatMap((doc) =>
     render(doc, addons, t).map(({ rel, content }) => {
       const dest = path.join(targetDir, rel)
       let status = 'new'
-      if (fs.existsSync(dest)) status = toLF(fs.readFileSync(dest, 'utf8')) === toLF(content) ? 'unchanged' : 'modified'
+      if (isLinked(targetDir, rel)) status = 'linked'
+      else if (fs.existsSync(dest)) status = toLF(fs.readFileSync(dest, 'utf8')) === toLF(content) ? 'unchanged' : 'modified'
       return { module: doc, rel, content, dest, status }
     })
   )
 }
 
-/** Writes a file; false when a new one is already there (created after the plan, or a broken link). */
+/** Writes a file; false when a new one is already there, or it became a link, since the plan. */
 function write({ dest, content, status }) {
   fs.mkdirSync(path.dirname(dest), { recursive: true })
-  // Windows creates the target of a broken link even with the "wx" flag.
-  if (status === 'new' && fs.lstatSync(dest, { throwIfNoEntry: false })) return false
+  if (isLink(dest)) return false
   try {
     fs.writeFileSync(dest, content, { flag: status === 'new' ? 'wx' : 'w' })
     return true
@@ -98,27 +110,50 @@ function write({ dest, content, status }) {
  */
 const MARKER_FILES = [RULES_FILE, 'factory/create__DOC__.ts']
 
-/** Add-on files missing in installed documents: an add-on covers all of them, and index.ts exports it. */
-function missingAddonFiles(documents, addons, targetDir, t) {
-  const names = addons.flatMap((a) => ADDONS[a].files)
-  return plan(documents, addons, targetDir, t).filter(
-    (f) => f.status === 'new' && names.includes(f.rel.slice(f.module.length + 1))
-  )
+/**
+ * Add-on files to write in the other installed documents: an add-on covers all of them. The ones
+ * that exist and differ only matter when the add-on was asked for.
+ */
+function addonFiles(documents, addons, requested, targetDir, t) {
+  const filesOf = (names) => names.flatMap((a) => ADDONS[a].files)
+  return plan(documents, addons, targetDir, t).filter(({ status, rel, module }) => {
+    const name = rel.slice(module.length + 1)
+    return (status === 'new' && filesOf(addons).includes(name)) || (status !== 'unchanged' && filesOf(requested).includes(name))
+  })
 }
 
-/** Documents and add-ons (files present in some installed document) in targetDir. */
+/** Content of a file in targetDir, or '' when there is none to read. */
+function readOwn(targetDir, rel) {
+  const file = path.join(targetDir, rel)
+  return !isLinked(targetDir, rel) && fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : ''
+}
+
+/**
+ * Documents and add-ons in targetDir. An add-on is there when some document has its files, or
+ * when index.ts still exports the zod schemas, so "update" can restore a deleted one.
+ * `withoutSchema` lists the documents whose schemas.ts is the user's and exports something else.
+ */
 function installedModules(targetDir) {
   const documents = DOCUMENTS.filter((d) =>
     MARKER_FILES.some((f) => fs.existsSync(path.join(targetDir, d, fill(d, f))))
   )
+  const index = readOwn(targetDir, 'index.ts')
   const addons = Object.keys(ADDONS).filter((a) =>
-    documents.some((d) => ADDONS[a].files.every((f) => fs.existsSync(path.join(targetDir, d, f))))
+    documents.some(
+      (d) =>
+        ADDONS[a].files.every((f) => fs.existsSync(path.join(targetDir, d, f))) ||
+        (a === 'zod' && index.includes(`"./${d}/schemas"`))
+    )
   )
-  return { documents, addons }
+  const withoutSchema = documents.filter((d) => {
+    const schemas = readOwn(targetDir, `${d}/schemas.ts`)
+    return schemas && !schemas.includes(`${d}TransformSchema`)
+  })
+  return { documents, addons, withoutSchema }
 }
 
 /** Builds the root index.ts for the installed documents. */
-function buildIndex({ documents, addons }, importPath = './documents') {
+function buildIndex({ documents, addons, withoutSchema = [] }, importPath = './documents') {
   // The path comes from tsconfig or --dir and must not close the comment below.
   if (/\*\/|[\r\n]/.test(importPath)) importPath = './documents'
   const example = (documents[0] || 'cpf').toUpperCase()
@@ -133,7 +168,8 @@ function buildIndex({ documents, addons }, importPath = './documents') {
     ...documents.map((d) => `export * from "./${d}"`),
   ]
   if (addons.includes('zod')) {
-    documents.forEach((d) => lines.push(`export { ${d}TransformSchema } from "./${d}/schemas"`))
+    const exported = documents.filter((d) => !withoutSchema.includes(d))
+    exported.forEach((d) => lines.push(`export { ${d}TransformSchema } from "./${d}/schemas"`))
   }
   return lines.join('\n') + '\n'
 }
@@ -217,7 +253,8 @@ module.exports = {
   plan,
   write,
   installedModules,
-  missingAddonFiles,
+  addonFiles,
+  isLinked,
   buildIndex,
   isIndexStale,
   parseJsonc,

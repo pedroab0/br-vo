@@ -5,11 +5,11 @@
  * document Value Objects into the user's source tree and generates a matching `index.ts`.
  * `run(argv, io)` is exported so the CLI can be tested in-process.
  */
+const childProcess = require('child_process')
 const fs = require('fs')
 const os = require('os')
 const path = require('path')
 const readline = require('readline')
-const { spawnSync } = require('child_process')
 const { DOCUMENTS, ADDONS, MODULES } = require('./lib/manifest')
 const { MESSAGES, detectLang, createTranslator, printable } = require('./lib/messages')
 const core = require('./lib/core')
@@ -75,7 +75,7 @@ function defaultIO() {
   }
 }
 
-/** Returns a unified diff (local -> package) or null when `diff` is unavailable. */
+/** Returns a unified diff (local -> package), or null when `diff` is unavailable or fails. */
 function unifiedDiff(localFile, packageContent, label) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'br-vo-'))
   const packageFile = path.join(tmp, 'package')
@@ -83,13 +83,14 @@ function unifiedDiff(localFile, packageContent, label) {
   const crlf = fs.readFileSync(localFile, 'utf8').includes('\r\n')
   fs.writeFileSync(packageFile, crlf ? packageContent.replace(/\r?\n/g, '\r\n') : packageContent)
   try {
-    const r = spawnSync(
+    const r = childProcess.spawnSync(
       'diff',
       ['-u', '--label', `local/${label}`, '--label', `package/${label}`, localFile, packageFile],
       // cwd: Windows looks for diff.exe there first, and the project may have its own.
       { encoding: 'utf8', cwd: tmp, maxBuffer: Infinity }
     )
-    return r.error ? null : printable(r.stdout.replace(/\r\n/g, '\n'))
+    // 0: equal, 1: different, anything else: it failed.
+    return r.status !== 0 && r.status !== 1 ? null : printable(r.stdout.replace(/\r\n/g, '\n'))
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true })
   }
@@ -107,8 +108,8 @@ function createContext(opts, io) {
   return { t, c, say }
 }
 
-function printUsage(ctx) {
-  ctx.say(ctx.t('usage', { documents: DOCUMENTS.join(', '), addons: Object.keys(ADDONS).join(', '), dir: DEFAULT_DIR }))
+function printUsage(ctx, io) {
+  io.log(ctx.t('usage', { documents: DOCUMENTS.join(', '), addons: Object.keys(ADDONS).join(', '), dir: DEFAULT_DIR }))
 }
 
 function listModules({ t, c, say }) {
@@ -153,33 +154,35 @@ function hintPackages(addons, ctx, io) {
 /** Works out what `add` or `update` will do. Writes nothing. */
 function planChanges(requested, opts, { t }, io, extra) {
   const targetDir = path.resolve(io.cwd, opts.dir)
+  const linked = core.isLinked(targetDir, 'index.ts')
   const selected = core.resolveModules(requested, t)
   const current = core.installedModules(targetDir)
   const documents = selected.documents.length ? selected.documents : current.documents
   if (!documents.length) throw new CliError(t('err.noDocument'))
   const addons = union(Object.keys(ADDONS), current.addons, selected.addons)
   const others = current.documents.filter((d) => !documents.includes(d))
-  const force = Boolean(opts.force || extra.force)
-
   const indexPath = path.join(targetDir, 'index.ts')
-  const existing = fs.existsSync(indexPath) ? fs.readFileSync(indexPath, 'utf8') : null
+  const existing = !linked && fs.existsSync(indexPath) ? fs.readFileSync(indexPath, 'utf8') : null
   const custom = existing !== null && !existing.startsWith(core.GENERATED_MARKER)
 
   return {
     targetDir,
     documents,
     addons,
-    force,
+    // What index.ts will export, for a run that writes nothing.
+    after: { ...current, documents: union(DOCUMENTS, current.documents, documents), addons },
+    force: Boolean(opts.force || extra.update),
     dry: Boolean(opts.dryRun || opts.diff),
     files: [
       ...core.plan(documents, addons, targetDir, t),
-      ...core.missingAddonFiles(others, addons, targetDir, t),
+      ...core.addonFiles(others, addons, selected.addons, targetDir, t),
     ],
     index: {
+      rel: 'index.ts',
       dest: indexPath,
-      status: existing === null ? 'new' : 'modified',
+      status: linked ? 'linked' : existing === null ? 'new' : 'modified',
       custom,
-      keep: custom && !(force && !extra.keepIndex),
+      keep: custom && !opts.force, // "update" alone re-syncs the documents, not an index.ts of the user
     },
   }
 }
@@ -202,13 +205,23 @@ async function confirmOverwrite({ files, index, force, dry }, opts, { t, say }, 
   say()
 }
 
+/** Prints what changes in a file, if anything does. */
+function showDiff({ dest, content, rel }, { t, say }) {
+  const diff = unifiedDiff(dest, content, rel)
+  if (diff !== '') say(diff === null ? `    ${t('diff.missing')}` : diff.replace(/^/gm, '    '))
+}
+
 /** Writes the document files, reporting each one. Returns how many were written, unchanged and kept. */
-function writeFiles({ files, force, dry }, opts, { t, c, say }) {
+function writeFiles({ files, force, dry }, opts, ctx) {
+  const { t, c, say } = ctx
   const counts = { written: 0, unchanged: 0, kept: 0 }
   for (const f of files) {
     if (f.status === 'unchanged') {
       say(c.dim(`  = ${f.rel} ${t('file.unchanged')}`))
       counts.unchanged++
+    } else if (f.status === 'linked') {
+      say(c.yellow(`  ~ ${f.rel} ${t('file.linked')}`))
+      counts.kept++
     } else if (f.status === 'modified' && !force) {
       say(c.yellow(`  ~ ${f.rel} ${t('file.kept')}`))
       counts.kept++
@@ -216,27 +229,25 @@ function writeFiles({ files, force, dry }, opts, { t, c, say }) {
       say(c.yellow(`  ~ ${f.rel} ${t('file.appeared')}`))
       counts.kept++
     } else {
-      const note = f.status === 'modified' ? ` ${t('file.overwritten')}` : ''
+      const note = f.status === 'modified' ? ` ${t(dry ? 'file.toOverwrite' : 'file.overwritten')}` : ''
       say(c.green(`  ${f.status === 'new' ? '✓' : '!'} ${f.rel}${note}`))
       counts.written++
     }
-    if (opts.diff && f.status === 'modified') {
-      const d = unifiedDiff(f.dest, f.content, f.rel)
-      say(d === null ? `    ${t('diff.missing')}` : d.replace(/^/gm, '    '))
-    }
+    if (opts.diff && f.status === 'modified') showDiff(f, ctx)
   }
   return counts
 }
 
 /** Regenerates index.ts for everything installed (previous + new), unless the user customized it. */
-function writeIndex({ targetDir, documents, addons, dry, index }, { t, c, say }, io) {
+function writeIndex({ targetDir, after, dry, index }, opts, ctx, io) {
+  const { t, c, say } = ctx
+  if (index.status === 'linked') return say(c.yellow(`  ~ index.ts ${t('file.linked')}`))
   if (index.keep) return say(c.yellow(`  ~ ${t('index.kept')}`))
-  if (!dry) {
-    const installed = core.installedModules(targetDir)
-    const content = core.buildIndex(installed, core.deriveImportPath(io.cwd, targetDir))
-    if (!core.write({ ...index, content })) return say(c.yellow(`  ~ index.ts ${t('file.appeared')}`))
-  }
+  const installed = dry ? after : core.installedModules(targetDir)
+  const content = core.buildIndex(installed, core.deriveImportPath(io.cwd, targetDir))
+  if (!dry && !core.write({ ...index, content })) return say(c.yellow(`  ~ index.ts ${t('file.appeared')}`))
   say(c.green(`  ✓ ${t('index.generated')}`))
+  if (opts.diff && index.status === 'modified') showDiff({ ...index, content }, ctx)
 }
 
 /**
@@ -248,13 +259,13 @@ async function addModules(requested, opts, ctx, io, extra = {}) {
   const changes = planChanges(requested, opts, ctx, io, extra)
   const { targetDir, documents, addons, dry } = changes
   const tag = opts.diff ? t('tag.diff') : opts.dryRun ? t('tag.dry') : ''
-  say(`\n📦 ${tag}${t('adding', { modules: [...documents, ...addons].join(', '), dir: targetDir })}\n`)
+  say(`\n📦 ${tag}${t(extra.update ? 'updating' : 'adding', { modules: [...documents, ...addons].join(', '), dir: targetDir })}\n`)
 
   await confirmOverwrite(changes, opts, ctx, io)
   const counts = writeFiles(changes, opts, ctx)
-  writeIndex(changes, ctx, io)
+  writeIndex(changes, opts, ctx, io)
 
-  const summary = t('summary.counts', counts)
+  const summary = t(dry ? 'summary.toWrite' : 'summary.counts', counts)
   const key = opts.diff ? 'summary.diff' : opts.dryRun ? 'summary.dry' : 'summary.done'
   say(`\n${dry ? '🔎' : '🎉'} ${t(key, { summary })}`)
   hintPackages(addons, ctx, io)
@@ -278,13 +289,15 @@ function showStatus(opts, ctx, io) {
     if (state === 'none') continue
     for (const f of files) {
       if (f.status === 'modified') say(c.yellow(`    ~ ${f.rel} (${t('status.modified')})`))
+      if (f.status === 'linked') say(c.yellow(`    ~ ${f.rel} (${t('status.linked')})`))
       if (f.status === 'new') say(c.red(`    - ${f.rel} (${t('status.missing')})`))
       if (f.status !== 'unchanged') diverged = true
     }
   }
   if (anyInstalled) {
-    if (core.isIndexStale(targetDir)) {
-      say(c.yellow(`  ~ index.ts (${t('status.indexStale')})`))
+    const linked = core.isLinked(targetDir, 'index.ts')
+    if (linked || core.isIndexStale(targetDir)) {
+      say(c.yellow(`  ~ index.ts (${t(linked ? 'status.linked' : 'status.indexStale')})`))
       diverged = true
     }
     Object.keys(ADDONS).forEach((a) =>
@@ -308,11 +321,11 @@ async function run(argv, io = defaultIO()) {
     const [command, ...rest] = opts.positional
 
     if (opts.version) {
-      ctx.say(t('version', { version: VERSION }))
+      io.log(t('version', { version: VERSION }))
       return 0
     }
     if (opts.help || !command) {
-      printUsage(ctx)
+      printUsage(ctx, io)
       return opts.help || !argv.length ? 0 : 1
     }
 
@@ -331,14 +344,14 @@ async function run(argv, io = defaultIO()) {
         const requested = rest.filter((name) => name.toLowerCase() !== 'all') // "all" = everything installed
         const absent = core.resolveModules(requested, t).documents.filter((d) => !installed.includes(d))
         if (absent.length) throw new CliError(t('update.notInstalled', { modules: absent.join(', ') }))
-        await addModules(requested, opts, ctx, io, { force: true, keepIndex: true })
+        await addModules(requested, opts, ctx, io, { update: true })
         return 0
       }
       case 'add': {
         let requested = rest
         if (!requested.length) {
           if (!io.isTTY) {
-            printUsage(ctx)
+            printUsage(ctx, io)
             return 1
           }
           requested = await selectModules(ctx, io)

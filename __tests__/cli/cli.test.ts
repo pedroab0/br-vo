@@ -4,6 +4,7 @@
 import fs from 'fs'
 import path from 'path'
 import { spawn, spawnSync } from 'child_process'
+import childProcess from 'child_process'
 import { makeTmp, runCli } from './helpers'
 
 const { run } = require('../../bin/cli.js')
@@ -18,6 +19,8 @@ describe('br-vo CLI', () => {
       const cwd = makeTmp()
       expect((await runCli(cwd, ['--help'])).out).toContain('Usage:')
       expect((await runCli(cwd, ['-h'])).code).toBe(0)
+      expect((await runCli(cwd, ['--help', '-q'])).out).toContain('Usage:')
+      expect((await runCli(cwd, ['--version', '-q'])).out).toMatch(/^br-vo/)
       expect((await runCli(cwd, ['--version'])).out).toMatch(/^br-vo \d+\.\d+\.\d+/)
       const none = await runCli(cwd, [])
       expect(none.code).toBe(0)
@@ -163,6 +166,24 @@ describe('br-vo CLI', () => {
       for (const target of targets) expect(exists(cwd, target) || exists(cwd, `${target}.ts`)).toBe(true)
     })
 
+    it('reports a schemas.ts of the user, and only exports the schemas that exist', async () => {
+      const cwd = makeTmp()
+      await runCli(cwd, ['add', 'cnpj'])
+      const mine = path.join(cwd, DEST, 'cnpj/schemas.ts')
+      fs.writeFileSync(mine, 'export const mine = 1\n')
+      expect((await runCli(cwd, ['add', 'cpf', 'zod'])).out).toContain('~ cnpj/schemas.ts (differs')
+      expect(read(cwd, 'index.ts')).toContain('cpfTransformSchema')
+      expect(read(cwd, 'index.ts')).not.toContain('cnpjTransformSchema')
+      expect((await runCli(cwd, ['status'])).out).not.toContain('index.ts (does not match')
+
+      expect((await runCli(cwd, ['add', 'cpf', '--force'])).code).toBe(0) // zod was not asked for
+      expect(fs.readFileSync(mine, 'utf8')).toContain('mine')
+      expect((await runCli(cwd, ['add', 'cpf', 'zod', '--diff'])).out).toContain('-export const mine = 1')
+      await runCli(cwd, ['add', 'cpf', 'zod', '--force'])
+      expect(read(cwd, 'cnpj/schemas.ts')).toContain('cnpjTransformSchema')
+      expect(read(cwd, 'index.ts')).toContain('cnpjTransformSchema')
+    })
+
     it('writes an AGENTS.md that stays valid when zod is added later', async () => {
       const cwd = makeTmp()
       await runCli(cwd, ['add', 'cpf', 'docs'])
@@ -202,6 +223,37 @@ describe('br-vo CLI', () => {
       expect(read(cwd, 'cpf/rules.ts')).toContain('// mine')
       const diff = await runCli(cwd, ['add', 'cpf', '--diff'])
       expect(diff.out).toContain('-// mine')
+    })
+
+    it('--diff shows what changes in index.ts, and nothing when it stays the same', async () => {
+      const cwd = makeTmp()
+      await runCli(cwd, ['add', 'cpf'])
+      expect((await runCli(cwd, ['add', 'cpf', '--diff'])).out).not.toContain('local/index.ts')
+      expect((await runCli(cwd, ['add', 'cnh', 'zod', '--diff'])).out).toMatch(/\+export \* from "\.\/cnh"[^]*\+export \{ cpfTransformSchema/)
+      fs.writeFileSync(path.join(cwd, DEST, 'index.ts'), '// custom\n')
+      expect((await runCli(cwd, ['add', 'cpf', '--diff'])).out).not.toContain('-// custom')
+      expect((await runCli(cwd, ['add', 'cpf', '--diff', '--force'])).out).toContain('-// custom')
+    })
+
+    it('says that "diff" failed instead of showing an empty diff', async () => {
+      const cwd = makeTmp()
+      await runCli(cwd, ['add', 'cpf'])
+      fs.appendFileSync(path.join(cwd, DEST, 'cpf/rules.ts'), '// mine\n')
+      const spy = jest.spyOn(childProcess, 'spawnSync').mockReturnValue({ status: 2, stdout: '', stderr: 'bad option' } as any)
+      const r = await runCli(cwd, ['add', 'cpf', '--diff'])
+      spy.mockRestore()
+      expect(r.out).toContain('"diff" is missing or failed')
+    })
+
+    it('says what would happen, not what happened, with --dry-run', async () => {
+      const cwd = makeTmp()
+      await runCli(cwd, ['add', 'cpf'])
+      fs.appendFileSync(path.join(cwd, DEST, 'cpf/rules.ts'), '// mine\n')
+      const { out } = await runCli(cwd, ['update', '--dry-run'])
+      expect(out).toContain('Updating [cpf]')
+      expect(out).toContain('! cpf/rules.ts (would be overwritten)')
+      expect(out).toContain('1 to write')
+      expect(out).not.toMatch(/written,|\(overwritten\)|Adding/)
     })
 
     it('overwrites modified files with --force --yes', async () => {
@@ -419,6 +471,32 @@ describe('br-vo CLI', () => {
       }
     })
 
+    it('restores schemas.ts when the only document installed lost it', async () => {
+      const cwd = makeTmp()
+      await runCli(cwd, ['add', 'cpf', 'zod'])
+      fs.rmSync(path.join(cwd, DEST, 'cpf/schemas.ts'))
+      const status = await runCli(cwd, ['status', '--check'])
+      expect([status.code, status.out]).toEqual([1, expect.stringContaining('cpf/schemas.ts (missing)')])
+      expect((await runCli(cwd, ['update'])).code).toBe(0)
+      expect(exists(cwd, 'cpf/schemas.ts')).toBe(true)
+      expect(read(cwd, 'index.ts')).toContain('cpfTransformSchema')
+      expect((await runCli(cwd, ['status', '--check'])).code).toBe(0)
+    })
+
+    it('--force regenerates a customized index.ts, as its message says; --yes does not', async () => {
+      const cwd = makeTmp()
+      await runCli(cwd, ['add', 'cpf'])
+      fs.writeFileSync(path.join(cwd, DEST, 'index.ts'), '// custom\n')
+      expect((await runCli(cwd, ['update', '--yes'])).out).toContain('use --force to regenerate')
+      expect(read(cwd, 'index.ts')).toBe('// custom\n')
+
+      const no = await runCli(cwd, ['update', '--force'], { isTTY: true, answers: ['n'] })
+      expect([no.code, no.out]).toEqual([1, expect.stringContaining('    index.ts')])
+      expect(read(cwd, 'index.ts')).toBe('// custom\n')
+      expect((await runCli(cwd, ['update', '--force', '--yes'])).code).toBe(0)
+      expect(read(cwd, 'index.ts')).toContain('export * from "./cpf"')
+    })
+
     it('leaves a folder that br-vo did not write alone', async () => {
       const cwd = makeTmp()
       fs.mkdirSync(path.join(cwd, DEST, 'cpf'), { recursive: true })
@@ -519,11 +597,53 @@ describe('br-vo CLI', () => {
       for (const file of ['index.ts', 'cpf/types.ts']) fs.symlinkSync(outside, path.join(cwd, DEST, file))
       for (const flags of [[], ['--force', '--yes']]) {
         const r = await runCli(cwd, ['add', 'cpf', ...flags])
-        expect(r.out).toMatch(/~ index\.ts .*broken link/)
-        expect(r.out).toMatch(/~ cpf\/types\.ts .*broken link/)
+        expect(r.out).toMatch(/~ index\.ts \(kept: it is a link/)
+        expect(r.out).toMatch(/~ cpf\/types\.ts \(kept: it is a link/)
         expect(fs.existsSync(outside)).toBe(false)
       }
       expect(exists(cwd, 'cpf/rules.ts')).toBe(true)
+    })
+
+    it('does not write in a document folder that is a link', async () => {
+      const cwd = makeTmp()
+      const outside = makeTmp()
+      fs.mkdirSync(path.join(cwd, DEST), { recursive: true })
+      fs.symlinkSync(outside, path.join(cwd, DEST, 'cpf'), 'junction')
+      for (const flags of [[], ['--force', '--yes']]) {
+        const r = await runCli(cwd, ['add', 'cpf', 'cnpj', ...flags])
+        expect(r.out).toContain('~ cpf/rules.ts (kept: it is a link')
+        expect(fs.readdirSync(outside)).toEqual([])
+      }
+      expect(exists(cwd, 'cnpj/rules.ts')).toBe(true)
+    })
+
+    it('does not read, show or overwrite the target of a link', async () => {
+      const cwd = makeTmp()
+      const secret = path.join(makeTmp(), 'secret')
+      const text = '// @generated by br-vo\nsecret=123\n' // looks like an index.ts of ours
+      fs.writeFileSync(secret, text)
+      await runCli(cwd, ['add', 'cpf'])
+      for (const file of ['index.ts', 'cpf/rules.ts']) {
+        fs.rmSync(path.join(cwd, DEST, file))
+        fs.symlinkSync(secret, path.join(cwd, DEST, file))
+      }
+      for (const args of [['add', 'cpf'], ['add', 'cpf', '--force', '--yes'], ['update', '--yes'], ['update', '--force'], ['update', '--diff'], ['status']]) {
+        const r = await runCli(cwd, args)
+        expect([args, r.code, r.out.includes('secret=123')]).toEqual([args, 0, false])
+        expect(fs.readFileSync(secret, 'utf8')).toBe(text)
+      }
+      const status = await runCli(cwd, ['status', '--check'])
+      expect([status.code, status.out]).toEqual([1, expect.stringMatching(/cpf\/rules\.ts \(link, not checked\)[^]*index\.ts \(link, not checked\)/)])
+    })
+
+    it('accepts a destination folder that is itself a link, as in a monorepo', async () => {
+      const cwd = makeTmp()
+      const shared = makeTmp()
+      fs.mkdirSync(path.join(cwd, path.dirname(DEST)), { recursive: true })
+      fs.symlinkSync(shared, path.join(cwd, DEST), 'junction')
+      expect((await runCli(cwd, ['add', 'cpf'])).code).toBe(0)
+      expect(fs.readdirSync(shared).sort()).toEqual(['cpf', 'index.ts'])
+      expect((await runCli(cwd, ['status', '--check'])).code).toBe(0)
     })
 
     it('keeps files created while the confirmation is open', async () => {
