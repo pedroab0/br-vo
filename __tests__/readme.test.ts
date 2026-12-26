@@ -5,6 +5,7 @@ import fs from 'fs'
 import path from 'path'
 import ts from 'typescript'
 import vm from 'vm'
+import { describe, expect, it } from 'vitest'
 import * as pkg from '../src'
 import { makeTmp, runCli } from './cli/helpers'
 

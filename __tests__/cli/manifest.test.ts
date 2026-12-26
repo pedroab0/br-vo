@@ -3,6 +3,7 @@
  */
 import fs from 'fs'
 import path from 'path'
+import { describe, expect, it } from 'vitest'
 
 const { DOCUMENTS, ADDONS, RULES_FILE } = require('../../bin/lib/manifest')
 const core = require('../../bin/lib/core')

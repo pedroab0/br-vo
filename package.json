@@ -81,7 +81,7 @@
     "build": "tsup",
     "typecheck": "tsc --noEmit",
     "prepublishOnly": "npm run typecheck && npm test && npm run build && npm run check:package",
-    "test": "jest",
+    "test": "vitest run",
     "check:package": "publint --strict && node scripts/smoke.mjs"
   },
   "peerDependencies": {
@@ -93,13 +93,11 @@
     }
   },
   "devDependencies": {
-    "@types/jest": "^29.5.14",
-    "@types/node": "^20.19.43",
-    "jest": "^29.7.0",
+    "@types/node": "^22.20.8",
     "publint": "^0.3.25",
-    "ts-jest": "^29.4.15",
     "tsup": "^8.5.1",
     "typescript": "^5.9.3",
+    "vitest": "^5.1.2",
     "zod": "^4.6.7"
   }
 }

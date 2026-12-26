@@ -1,6 +1,7 @@
 /**
  * @fileoverview Behavior shared by every document, exercised through CPF/CNPJ.
  */
+import { describe, expect, it } from 'vitest'
 import { CNPJ, CPF, PIS, PLACA, RENAVAM, defineDocument, type ValidCPF } from '../src'
 import { DOCUMENT_BRAND, applyMask, normalize } from '../src/core'
 

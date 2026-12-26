@@ -1,6 +1,7 @@
 /**
  * @fileoverview Tests for CLI i18n: language detection, interpolation and key parity.
  */
+import { describe, expect, it } from 'vitest'
 const { MESSAGES, detectLang, createTranslator } = require('../../bin/lib/messages')
 
 describe('CLI messages', () => {

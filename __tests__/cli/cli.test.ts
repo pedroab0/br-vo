@@ -5,6 +5,7 @@ import fs from 'fs'
 import path from 'path'
 import { spawn, spawnSync } from 'child_process'
 import childProcess from 'child_process'
+import { describe, expect, it, vi } from 'vitest'
 import { makeTmp, runCli } from './helpers'
 
 const { run } = require('../../bin/cli.js')
@@ -239,7 +240,7 @@ describe('br-vo CLI', () => {
       const cwd = makeTmp()
       await runCli(cwd, ['add', 'cpf'])
       fs.appendFileSync(path.join(cwd, DEST, 'cpf/rules.ts'), '// mine\n')
-      const spy = jest.spyOn(childProcess, 'spawnSync').mockReturnValue({ status: 2, stdout: '', stderr: 'bad option' } as any)
+      const spy = vi.spyOn(childProcess, 'spawnSync').mockReturnValue({ status: 2, stdout: '', stderr: 'bad option' } as any)
       const r = await runCli(cwd, ['add', 'cpf', '--diff'])
       spy.mockRestore()
       expect(r.out).toContain('"diff" is missing or failed')

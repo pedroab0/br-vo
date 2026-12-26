@@ -1,6 +1,7 @@
 /**
  * @fileoverview Table-driven tests for every document (package namespaces).
  */
+import { describe, expect, it } from 'vitest'
 import * as pkg from '../../src'
 import { CEP, CNPJ, CPF, PLACA } from '../../src'
 import { CASES } from '../fixtures'

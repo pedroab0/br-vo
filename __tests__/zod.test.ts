@@ -2,6 +2,7 @@
  * @fileoverview Zod integration: required and optional modes.
  */
 import { z } from 'zod'
+import { describe, expect, it } from 'vitest'
 import { CNPJ, CPF, PIS, PLACA, RENAVAM, type CPFValueObject, type ValidCPF } from '../src'
 import { cpfTransformSchema, transformSchema } from '../src/zod'
 

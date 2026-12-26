@@ -4,6 +4,7 @@
  * The expected digits are literals calculated outside this project, from the
  * published rules, so a mistake in rules.ts cannot hide by also being here.
  */
+import { describe, expect, it } from 'vitest'
 import * as pkg from '../../src'
 import { transformSchema } from '../../src/zod'
 

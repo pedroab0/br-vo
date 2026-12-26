@@ -5,6 +5,7 @@
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
+import { afterAll } from 'vitest'
 
 const { run } = require('../../bin/cli.js')
 
