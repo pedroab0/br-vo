@@ -85,7 +85,7 @@ it('generates code that compiles with the options of this repository', () => {
   const files = core.walk(OUT).filter((f: string) => f.endsWith('.ts')).map((f: string) => path.join(OUT, f))
   const errors = ts.getPreEmitDiagnostics(ts.createProgram(files, { ...options, noEmit: true }))
   expect(errors.map((d) => `${d.file?.fileName}: ${ts.flattenDiagnosticMessageText(d.messageText, ' ')}`)).toEqual([])
-})
+}, 30_000) // compiling is slow on the Windows machines of the CI
 
 describe.each(DOCUMENTS as string[])('generated %s', async (doc) => {
   const name = doc.toUpperCase()

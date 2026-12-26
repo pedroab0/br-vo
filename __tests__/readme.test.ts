@@ -49,7 +49,7 @@ describe('README', () => {
   it('has TypeScript examples that compile', () => {
     expect(compile(blocks('ts'))).toEqual([])
     expect(compile(["const cpf: ValidCPF = CPF.create('')\n"])).toHaveLength(1) // the check itself works
-  })
+  }, 30_000) // compiling is slow on the Windows machines of the CI
 
   it('only shows commands and options that exist', async () => {
     const cwd = makeTmp()
