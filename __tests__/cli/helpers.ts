@@ -22,8 +22,14 @@ export interface RunOptions {
   color?: boolean
 }
 
+const created: string[] = []
+afterAll(() => created.forEach((dir) => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3 })))
+
+/** A new empty folder, removed when the test file ends. */
 export function makeTmp(): string {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'br-vo-test-'))
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'br-vo-test-'))
+  created.push(dir)
+  return dir
 }
 
 export async function runCli(cwd: string, args: string[], options: RunOptions = {}): Promise<RunResult> {

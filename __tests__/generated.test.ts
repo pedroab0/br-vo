@@ -172,6 +172,7 @@ describe.each(DOCUMENTS as string[])('generated %s', (doc) => {
     const guide = fs.readFileSync(path.join(OUT, doc, 'AGENTS.md'), 'utf8')
     expect(guide).toContain(`${name}.create(raw)`)
     const targets: Record<string, object> = { [name]: ours, [doc]: ours.empty() }
+    for (const method of Object.keys(ours)) expect(guide).toContain(`${name}.${method}(`)
     for (const [, target, method] of guide.matchAll(/`(\w+)\.(\w+)\(/g)) expect(targets[target!]).toHaveProperty(method!)
   })
 })
