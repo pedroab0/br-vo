@@ -19,8 +19,11 @@ jobs:
           - os: windows-latest
             node: 24
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
@@ -31,8 +34,11 @@ jobs:
 
   zod-3:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -41,11 +47,26 @@ jobs:
       - run: npm install --no-save zod@3.23.8
       - run: npm run typecheck
       - run: npm test
+      - run: npm run build
+      - run: npm run check:package
 
   package:
-    runs-on: ubuntu-latest
+    # "package" is a required check, so the Linux job keeps that name.
+    name: package${{ matrix.suffix }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            suffix: ''
+          - os: windows-latest
+            suffix: '-windows'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24
