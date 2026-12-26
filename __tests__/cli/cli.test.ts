@@ -440,17 +440,14 @@ describe('br-vo CLI', () => {
 
     it('writes all of a long output to a slow pipe', async () => {
       const cwd = makeTmp()
-      await runCli(cwd, ['add', 'all'])
-      for (const file of fs.readdirSync(path.join(cwd, DEST), { recursive: true }) as string[]) {
-        if (/\/.+\.ts$|\\.+\.ts$/.test(file)) {
-          fs.writeFileSync(path.join(cwd, DEST, file), read(cwd, file).replace(/^/gm, ' '))
-        }
-      }
+      await runCli(cwd, ['add', 'cpf'])
+      fs.appendFileSync(path.join(cwd, DEST, 'cpf/rules.ts'), '// mine\n'.repeat(20_000))
       const child = spawn(process.execPath, [path.resolve(__dirname, '../../bin/cli.js'), 'update', '--diff', '--lang', 'en'], { cwd })
+      const closed = new Promise((resolve) => child.on('close', resolve))
       await new Promise((resolve) => setTimeout(resolve, 700))
       let out = ''
       child.stdout.on('data', (chunk) => (out += chunk))
-      await new Promise((resolve) => child.on('close', resolve))
+      await closed
       expect(out.length).toBeGreaterThan(100_000)
       expect(out).toContain('Nothing was changed on disk')
     })
