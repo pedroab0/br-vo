@@ -46,14 +46,10 @@ export function transformSchema<K extends string, T extends string, Required ext
     })
     .transform((raw) => doc.create(raw) as Output<K, T, Required>)
 
-  // Cast: a zod 3 ZodType also states the input type, which is not the document.
+  // Cast: zod 4 does not need it. In zod 3 it makes z.input the document type, a limitation described in the README.
   return schema as z.ZodType<Output<K, T, Required>>
 }
 
-/*
- * One schema per document, with the same names as the code copied by `npx br-vo add <doc> zod`.
- * Same parameters as transformSchema, without the document.
- */
 type SchemaFactory<K extends string, T extends string> = <Required extends boolean = true>(
   options?: SchemaOptions<Required>
 ) => z.ZodType<Output<K, T, Required>>
@@ -62,6 +58,10 @@ function schemaOf<K extends string, T extends string>(doc: DocumentNamespace<K, 
   return (options) => transformSchema(doc, options)
 }
 
+/*
+ * One schema per document, with the same names as the code copied by `npx br-vo add <doc> zod`.
+ * Same parameters as transformSchema, without the document.
+ */
 export const cpfTransformSchema = /* @__PURE__ */ schemaOf(CPF)
 export const cnpjTransformSchema = /* @__PURE__ */ schemaOf(CNPJ)
 export const cnhTransformSchema = /* @__PURE__ */ schemaOf(CNH)

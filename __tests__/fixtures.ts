@@ -66,7 +66,11 @@ export const CASES: Record<string, Case> = {
       ['233204132801', '2332 0413 2801', 'numeric'], // UF 28, remainder 10
       ['338319731953', '3383 1973 1953', 'numeric'],
     ],
-    invalid: ['0019', '102385010672', '326748830108', '123456782900', '123456780000', '123456780094', '102385012976', '000000000116', '000000000302', '00116'], // UF 00 and 29, then sequence zero, all with the right DVs
+    invalid: [
+      '0019', '102385010672', '326748830108', '123456782900', '123456780000',
+      // Right DVs: UF 00 and 29, then sequence zero.
+      '123456780094', '102385012976', '000000000116', '000000000302', '00116',
+    ],
   },
   CNS: {
     valid: [
@@ -75,7 +79,7 @@ export const CASES: Record<string, Case> = {
       ['588639454434233', '588 6394 5443 4233', 'provisional'], // the ANS accepts any first digit
       ['123456789010000', '123 4567 8901 0000', 'definitive'],
       ['238998412588292', '238 9984 1258 8292', 'definitive'],
-      ['012345678901002', '012 3456 7890 1002', 'provisional'], // starts with 0
+      ['012345678901002', '012 3456 7890 1002', 'provisional'],
       ['100000000060018', '100 0000 0006 0018', 'definitive'], // DATASUS formula, '001' suffix
       ['123456789010019', '123 4567 8901 0019', 'definitive'], // fails the DATASUS formula, but the ANS accepts it
     ],

@@ -29,8 +29,7 @@ describe('Value Object', () => {
   it('compares by value and by kind', () => {
     expect(cpf.equals(CPF.create('52998224725'))).toBe(true)
     expect(cpf.equals(CPF.create('11144477735'))).toBe(false)
-    // A CNPJ with the same digits is never equal to a CPF, even through `any`.
-    const fake = { ...CNPJ.create('52998224725'), value: '52998224725' }
+    const fake = Object.freeze({ ...CNPJ.create('52998224725'), value: '52998224725' })
     expect(cpf.equals(fake as any)).toBe(false)
   })
 
@@ -44,7 +43,6 @@ describe('Value Object', () => {
     if (!input.isValid()) throw new Error('unreachable')
     expect(pay(input)).toBe('numeric')
 
-    // The properties narrow like isValid() does.
     const paid = [CPF.create('52998224725'), CPF.empty()].flatMap((cpf) => (cpf.valid ? [pay(cpf)] : []))
     const again = [CPF.create('52998224725'), CPF.empty()].flatMap((cpf) => (cpf.type === 'invalid' ? [] : [pay(cpf)]))
     const other = CPF.empty()
@@ -101,6 +99,14 @@ describe('namespace', () => {
       expect(PIS.fromUnknown(input).isEmpty()).toBe(true)
       expect(RENAVAM.fromUnknown(input).value).toBe(renavam.value)
     }
+  })
+
+  it('does not take a changed copy for a Value Object', () => {
+    const copy = { ...CPF.create('52998224725'), value: '111' }
+    expect(CPF.is(copy)).toBe(false)
+    expect(CPF.create('111').equals(copy)).toBe(false)
+    expect([CPF.fromUnknown(copy).value, CPF.fromUnknown(copy).valid]).toEqual(['111', false])
+    expect(CPF.fromUnknown({ ...CPF.create('52998224725') }).valid).toBe(true)
   })
 
   it('fromUnknown() only reads strings, whole numbers and Value Objects', () => {
@@ -188,6 +194,13 @@ describe('defineDocument', () => {
     expect(TWO.create('4-2').getFormatted()).toBe('4-2')
     expect(TWO.create('42').getType()).toBe('answer')
     expect(TWO.isValid('43')).toBe(false)
+  })
+
+  it('never hides an error of the rules', () => {
+    const validate = () => { throw new Error('bug in the rules') }
+    const TAG = defineDocument({ kind: 'tag', message: 'inválido', length: 2, mask: '##', pattern: /^\d{2}$/, validate })
+    expect(() => TAG.create('42')).toThrow('bug in the rules')
+    expect(() => TAG.fromUnknown('42')).toThrow('bug in the rules')
   })
 
   it('only validates values that match the pattern', () => {

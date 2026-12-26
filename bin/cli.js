@@ -195,7 +195,6 @@ async function confirmOverwrite({ files, index, force, dry }, opts, { t, say }, 
   // Without a terminal nobody can answer, so only an explicit --force or --yes overwrites.
   if (!io.isTTY && opts.force) return
 
-  // --quiet must not hide what the question is about.
   const show = io.isTTY ? io.log : say
   show(`⚠️  ${t('confirm.header')}`)
   overwritten.forEach((rel) => show(`    ${rel}`))

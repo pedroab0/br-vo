@@ -5,7 +5,7 @@
  */
 
 import { __DOC___TYPES, type __DOC__Type } from '../../rules'
-import { DOCUMENT_BRAND, type __DOC__ } from '../../types'
+import { DOCUMENT_BRAND, type __DOC__, type Valid__DOC__ } from '../../types'
 import { applyMask } from '../../utils/applyMask'
 import { is__DOC__ } from '../is__DOC__'
 
@@ -39,8 +39,9 @@ export function create__DOC__Object(value: string, type: __DOC__Type): __DOC__ {
       return type
     },
 
-    // Cast: TypeScript only allows `this is ...` in interfaces and classes.
-    isValid: (() => valid) as __DOC__['isValid'],
+    isValid(): this is Valid__DOC__ {
+      return valid
+    },
 
     isEmpty() {
       return value === ''

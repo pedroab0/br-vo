@@ -121,10 +121,11 @@ describe.each(DOCUMENTS as string[])('generated %s', async (doc) => {
     const types: object = generated[`${name}_TYPES`]
     for (const constant of [vo, ours, types]) expect(Object.isFrozen(constant)).toBe(true)
     expect(ours.is(vo)).toBe(true)
-    // The package and the generated code recognize each other's documents.
     expect(ours.is(theirs.create(raw))).toBe(true)
     expect(theirs.is(vo)).toBe(true)
-    expect(ours.is({ ...vo, [Symbol.for('@br-vo/document')]: 'other' })).toBe(false)
+    expect(ours.is(Object.freeze({ ...vo, [Symbol.for('@br-vo/document')]: 'other' }))).toBe(false)
+    expect(ours.is({ ...vo })).toBe(false)
+    expect(ours.fromUnknown({ ...vo, value: '1' }).valid).toBe(false)
     expect(ours.is(Object.create(vo))).toBe(false)
     expect(ours.fromUnknown(vo)).toBe(vo)
     expect(snapshot(ours.fromUnknown(null))).toEqual(snapshot(ours.empty()))

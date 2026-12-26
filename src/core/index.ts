@@ -141,8 +141,7 @@ export function defineDocument<K extends string, T extends string>(
       getValue: () => value,
       getFormatted: () => formatted,
       getType: () => type,
-      // Cast: TypeScript only allows `this is ...` in interfaces and classes.
-      isValid: (() => valid) as DocumentVO<K, T>['isValid'],
+      isValid: (): this is ValidDocumentVO<K, T> => valid,
       isEmpty: () => value === '',
       equals: (other: DocumentVO<K, T>) => is(other) && other.value === value,
       toString: () => formatted,
@@ -155,7 +154,8 @@ export function defineDocument<K extends string, T extends string>(
     return (
       value !== null &&
       typeof value === 'object' &&
-      // Own property only: an object that inherits from a Value Object is not frozen.
+      // Frozen, with a brand of its own: a copy or an object that inherits from a Value Object can be changed.
+      Object.isFrozen(value) &&
       Object.getOwnPropertyDescriptor(value, DOCUMENT_BRAND)?.value === spec.kind
     )
   }
@@ -166,15 +166,15 @@ export function defineDocument<K extends string, T extends string>(
   }
 
   function fromUnknown(value: unknown): DocumentVO<K, T> {
+    let raw: unknown
     try {
       if (is(value)) return value
-      const raw = unwrap(value, spec.kind)
-      const isInteger = (typeof raw === 'number' || typeof raw === 'bigint') && /^\d+$/.test(String(raw))
-      return typeof raw === 'string' || isInteger ? create(String(raw)) : build('', INVALID)
+      raw = unwrap(value, spec.kind)
     } catch {
       // A getter or Proxy that throws is junk too.
-      return build('', INVALID)
     }
+    const isInteger = (typeof raw === 'number' || typeof raw === 'bigint') && /^\d+$/.test(String(raw))
+    return typeof raw === 'string' || isInteger ? create(String(raw)) : build('', INVALID)
   }
 
   function format(input: string): string {
