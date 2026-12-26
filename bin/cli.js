@@ -148,47 +148,58 @@ function hintPackages(addons, ctx, io) {
   }
 }
 
-/**
- * Generates the requested documents. Add-ons apply to every document written;
- * add-ons already installed are kept. Without documents, re-generates the installed ones.
- */
-async function addModules(requested, opts, ctx, io, extra = {}) {
-  const { t, c, say } = ctx
+/** Works out what `add` or `update` will do. Writes nothing. */
+function planChanges(requested, opts, { t }, io, extra) {
   const targetDir = path.resolve(io.cwd, opts.dir)
   const selected = core.resolveModules(requested, t)
   const current = core.installedModules(targetDir)
   const documents = selected.documents.length ? selected.documents : current.documents
   if (!documents.length) throw new CliError(t('err.noDocument'))
   const addons = union(Object.keys(ADDONS), current.addons, selected.addons)
-  const dry = Boolean(opts.dryRun || opts.diff)
-  const force = Boolean(opts.force || extra.force)
   const others = current.documents.filter((d) => !documents.includes(d))
-  const files = [
-    ...core.plan(documents, addons, targetDir, t),
-    ...core.missingAddonFiles(others, addons, targetDir, t),
-  ]
-  const tag = opts.diff ? t('tag.diff') : opts.dryRun ? t('tag.dry') : ''
-  const modules = [...documents, ...addons]
-
-  say(`\n📦 ${tag}${t('adding', { modules: modules.join(', '), dir: targetDir })}\n`)
+  const force = Boolean(opts.force || extra.force)
 
   const indexPath = path.join(targetDir, 'index.ts')
   const existing = fs.existsSync(indexPath) ? fs.readFileSync(indexPath, 'utf8') : null
-  const customIndex = existing !== null && !existing.startsWith(core.GENERATED_MARKER)
-  const regenerate = !customIndex || (force && !extra.keepIndex)
+  const custom = existing !== null && !existing.startsWith(core.GENERATED_MARKER)
 
-  const overwritten = files.filter((f) => f.status === 'modified').map((f) => f.rel)
-  if (customIndex && regenerate) overwritten.push('index.ts')
-  // Without a terminal nobody can answer, so only an explicit --force or --yes overwrites.
-  if (force && !dry && !opts.yes && overwritten.length && (io.isTTY || !opts.force)) {
-    say(`⚠️  ${t('confirm.header')}`)
-    overwritten.forEach((rel) => say(`    ${rel}`))
-    if (!io.isTTY) throw new CliError(t('err.confirmRequired', { count: overwritten.length }))
-    const answer = await io.ask(`\n${t('confirm.prompt')}`)
-    if (!/^(y|yes|s|sim)$/i.test(answer?.trim())) throw new CliError(t('aborted'))
-    say()
+  return {
+    targetDir,
+    documents,
+    addons,
+    force,
+    dry: Boolean(opts.dryRun || opts.diff),
+    files: [
+      ...core.plan(documents, addons, targetDir, t),
+      ...core.missingAddonFiles(others, addons, targetDir, t),
+    ],
+    index: {
+      dest: indexPath,
+      status: existing === null ? 'new' : 'modified',
+      custom,
+      keep: custom && !(force && !extra.keepIndex),
+    },
   }
+}
 
+/** Asks before overwriting local edits; throws when the answer is no or nobody can answer. */
+async function confirmOverwrite({ files, index, force, dry }, opts, { t, say }, io) {
+  const overwritten = files.filter((f) => f.status === 'modified').map((f) => f.rel)
+  if (index.custom && !index.keep) overwritten.push('index.ts')
+  if (!force || dry || opts.yes || !overwritten.length) return
+  // Without a terminal nobody can answer, so only an explicit --force or --yes overwrites.
+  if (!io.isTTY && opts.force) return
+
+  say(`⚠️  ${t('confirm.header')}`)
+  overwritten.forEach((rel) => say(`    ${rel}`))
+  if (!io.isTTY) throw new CliError(t('err.confirmRequired', { count: overwritten.length }))
+  const answer = await io.ask(`\n${t('confirm.prompt')}`)
+  if (!/^(y|yes|s|sim)$/i.test(answer?.trim())) throw new CliError(t('aborted'))
+  say()
+}
+
+/** Writes the document files, reporting each one. Returns how many were written, unchanged and kept. */
+function writeFiles({ files, force, dry }, opts, { t, c, say }) {
   const counts = { written: 0, unchanged: 0, kept: 0 }
   for (const f of files) {
     if (f.status === 'unchanged') {
@@ -210,23 +221,34 @@ async function addModules(requested, opts, ctx, io, extra = {}) {
       say(d === null ? `    ${t('diff.missing')}` : d.replace(/^/gm, '    '))
     }
   }
+  return counts
+}
 
-  // Regenerate the barrel for everything installed (previous + new).
-  const after = core.installedModules(targetDir)
-  const installed = dry
-    ? {
-        documents: union(DOCUMENTS, after.documents, documents),
-        addons: union(Object.keys(ADDONS), after.addons, addons),
-      }
-    : after
-  const index = {
-    dest: indexPath,
-    content: core.buildIndex(installed, core.deriveImportPath(io.cwd, targetDir)),
-    status: existing === null ? 'new' : 'modified',
+/** Regenerates index.ts for everything installed (previous + new), unless the user customized it. */
+function writeIndex({ targetDir, documents, addons, dry, index }, { t, c, say }, io) {
+  if (index.keep) return say(c.yellow(`  ~ ${t('index.kept')}`))
+  if (!dry) {
+    const installed = core.installedModules(targetDir)
+    const content = core.buildIndex(installed, core.deriveImportPath(io.cwd, targetDir))
+    if (!core.write({ ...index, content })) return say(c.yellow(`  ~ index.ts ${t('file.appeared')}`))
   }
-  if (!regenerate) say(c.yellow(`  ~ ${t('index.kept')}`))
-  else if (!dry && !core.write(index)) say(c.yellow(`  ~ index.ts ${t('file.appeared')}`))
-  else say(c.green(`  ✓ ${t('index.generated')}`))
+  say(c.green(`  ✓ ${t('index.generated')}`))
+}
+
+/**
+ * Generates the requested documents. Add-ons apply to every document written;
+ * add-ons already installed are kept. Without documents, re-generates the installed ones.
+ */
+async function addModules(requested, opts, ctx, io, extra = {}) {
+  const { t, say } = ctx
+  const changes = planChanges(requested, opts, ctx, io, extra)
+  const { targetDir, documents, addons, dry } = changes
+  const tag = opts.diff ? t('tag.diff') : opts.dryRun ? t('tag.dry') : ''
+  say(`\n📦 ${tag}${t('adding', { modules: [...documents, ...addons].join(', '), dir: targetDir })}\n`)
+
+  await confirmOverwrite(changes, opts, ctx, io)
+  const counts = writeFiles(changes, opts, ctx)
+  writeIndex(changes, ctx, io)
 
   const summary = t('summary.counts', counts)
   const key = opts.diff ? 'summary.diff' : opts.dryRun ? 'summary.dry' : 'summary.done'
