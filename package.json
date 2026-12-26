@@ -68,7 +68,7 @@
     }
   },
   "bin": {
-    "br-vo": "./bin/cli.js"
+    "br-vo": "bin/cli.js"
   },
   "files": [
     "dist",
