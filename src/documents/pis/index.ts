@@ -3,7 +3,7 @@
  * @module br-vo/pis
  */
 import { defineDocument, type DocumentVO, type ValidDocumentVO } from '../../core'
-import { PIS_ALPHANUMERIC, PIS_LENGTH, PIS_MASK, PIS_MESSAGE, PIS_MIN_LENGTH, validatePIS, type PISType } from './rules'
+import { PIS_ALPHANUMERIC, PIS_LENGTH, PIS_MASK, PIS_MESSAGE, PIS_MIN_LENGTH, PIS_PATTERN, validatePIS, type PISType } from './rules'
 
 export { PIS_TYPES, type PISType } from './rules'
 
@@ -13,6 +13,7 @@ export const PIS = /* @__PURE__ */ defineDocument({
   length: PIS_LENGTH,
   minLength: PIS_MIN_LENGTH,
   mask: PIS_MASK,
+  pattern: PIS_PATTERN,
   alphanumeric: PIS_ALPHANUMERIC,
   validate: validatePIS,
 })

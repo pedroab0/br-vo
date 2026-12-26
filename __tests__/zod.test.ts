@@ -57,6 +57,7 @@ describe('transformSchema (not required)', () => {
   it('still validates filled values', () => {
     expect(schema.parse('52998224725').isValid()).toBe(true)
     expect(issue(schema.safeParse('123'))).toBe('CPF inválido')
+    expect(issue(schema.safeParse('ééé'))).toBe('CPF inválido')
   })
 })
 

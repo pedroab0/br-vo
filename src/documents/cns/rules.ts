@@ -16,6 +16,9 @@ export const CNS_MIN_LENGTH = CNS_LENGTH
 /** Display mask: '#' is one character, anything else is a literal. */
 export const CNS_MASK = '### #### #### ####'
 
+/** Characters of a complete normalized value. It says nothing about check digits. */
+export const CNS_PATTERN = /^\d{15}$/
+
 /** When false, maskInput drops letters while the user types. */
 export const CNS_ALPHANUMERIC = false
 
@@ -49,7 +52,7 @@ const WEIGHTS = [15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1]
  * validateCNS('898001000010009') // 'provisional'
  */
 export function validateCNS(value: string): CNSType {
-  if (!/^\d{15}$/.test(value) || /^0+$/.test(value)) return CNS_TYPES.INVALID
+  if (!CNS_PATTERN.test(value) || /^0+$/.test(value)) return CNS_TYPES.INVALID
 
   const digits = Array.from(value, Number)
   const sum = WEIGHTS.reduce((acc, weight, i) => acc + (digits[i] ?? 0) * weight, 0)

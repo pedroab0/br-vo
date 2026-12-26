@@ -66,9 +66,11 @@ export type DocumentSpec<K extends string, T extends string> = {
   minLength?: number
   /** '#' is one character, anything else is a literal. A function picks the mask from the (partial) value. */
   mask: string | ((value: string) => string)
+  /** Matches a complete normalized value, e.g. /^\d{11}$/. Anything else is invalid and is not formatted. */
+  pattern: RegExp
   /** Letters are kept while typing (maskInput). Numeric documents drop them. */
   alphanumeric?: boolean
-  /** Receives a normalized value of exactly `length` chars; returns its format type, or 'invalid'. */
+  /** Receives a normalized value that matches `pattern`; returns its format type, or 'invalid'. */
   validate(value: string): T | typeof INVALID
 }
 
@@ -88,10 +90,15 @@ export type DocumentNamespace<K extends string, T extends string> = {
   normalize(input: string): string
 }
 
-/** Trims, strips everything but letters and digits, uppercases. */
+/**
+ * Strips everything but letters and digits, and uppercases. Accented letters stay as they
+ * are: they make the value invalid, while a symbol is ignored.
+ */
 export function normalize(input: string): string {
   if (!input) return ''
-  return String(input).replace(/[^A-Za-z0-9]/g, '').toUpperCase()
+  return String(input)
+    .replace(/[^\p{L}\p{N}]/gu, '')
+    .replace(/[a-z]+/g, (letters) => letters.toUpperCase())
 }
 
 /** Fills '#' slots in order; a literal is written only if a character follows it. */
@@ -109,17 +116,22 @@ export function defineDocument<K extends string, T extends string>(
   spec: DocumentSpec<K, T>
 ): DocumentNamespace<K, T> {
   const maskFor = (value: string) => (typeof spec.mask === 'string' ? spec.mask : spec.mask(value))
-  const typeOf = (value: string) => (value.length === spec.length ? spec.validate(value) : INVALID)
+  // Unlike maskInput(), a complete value also gets the literals at the end of the mask.
+  const withMask = (value: string) => {
+    const mask = maskFor(value)
+    return applyMask(mask, value) + mask.slice(mask.lastIndexOf('#') + 1)
+  }
+  const typeOf = (value: string) => (spec.pattern.test(value) ? spec.validate(value) : INVALID)
 
   function completeZeros(value: string): string {
-    if (value.length < (spec.minLength ?? spec.length) || value.length >= spec.length) return value
+    if (!value || value.length < (spec.minLength ?? spec.length) || value.length >= spec.length) return value
     const completed = value.padStart(spec.length, '0')
-    return spec.validate(completed) === INVALID ? value : completed
+    return typeOf(completed) === INVALID ? value : completed
   }
 
   function build(value: string, type: T | typeof INVALID): DocumentVO<K, T> {
     const valid = type !== INVALID
-    const formatted = valid ? applyMask(maskFor(value), value) : ''
+    const formatted = valid ? withMask(value) : ''
     return Object.freeze({
       [DOCUMENT_BRAND]: spec.kind,
       kind: spec.kind,
@@ -166,11 +178,10 @@ export function defineDocument<K extends string, T extends string>(
   }
 
   function format(input: string): string {
-    if (!input) return ''
-    const value = completeZeros(normalize(input))
-    if (value.length < spec.length) return input
-    const trimmed = value.slice(0, spec.length)
-    return applyMask(maskFor(trimmed), trimmed)
+    const text = String(input ?? '')
+    const value = completeZeros(normalize(text)).slice(0, spec.length)
+    if (spec.pattern.test(value)) return withMask(value)
+    return text.trim() && text
   }
 
   return Object.freeze({
@@ -183,9 +194,7 @@ export function defineDocument<K extends string, T extends string>(
     isValid: (input: string) => typeOf(completeZeros(normalize(input))) !== INVALID,
     format,
     isFormatted(input: string) {
-      const value = normalize(input)
-      if (value.length !== spec.length || (!spec.alphanumeric && /\D/.test(value))) return false
-      return format(input) === String(input).toUpperCase()
+      return typeof input === 'string' && spec.pattern.test(normalize(input)) && format(input) === input.toUpperCase()
     },
     maskInput(input: string) {
       const chars = normalize(input)

@@ -16,6 +16,9 @@ export const CNPJ_MIN_LENGTH = CNPJ_LENGTH
 /** Display mask: '#' is one character, anything else is a literal. */
 export const CNPJ_MASK = '##.###.###/####-##'
 
+/** Characters of a complete normalized value. It says nothing about check digits. */
+export const CNPJ_PATTERN = /^[A-Z0-9]{12}\d{2}$/
+
 /** When true, maskInput keeps letters while the user types. */
 export const CNPJ_ALPHANUMERIC = true
 
@@ -49,7 +52,7 @@ const WEIGHTS = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
  * validateCNPJ('12ABC34501DE35') // 'alphanumeric'
  */
 export function validateCNPJ(value: string): CNPJType {
-  if (!/^[A-Z0-9]{12}\d{2}$/.test(value) || /^(.)\1+$/.test(value)) return CNPJ_TYPES.INVALID
+  if (!CNPJ_PATTERN.test(value) || /^(.)\1+$/.test(value)) return CNPJ_TYPES.INVALID
 
   const values = Array.from(value, (char) => char.charCodeAt(0) - 48)
   const checkDigit = (weights: number[]) => {

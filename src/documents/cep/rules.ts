@@ -16,6 +16,9 @@ export const CEP_MIN_LENGTH = CEP_LENGTH
 /** Display mask: '#' is one character, anything else is a literal. */
 export const CEP_MASK = '#####-###'
 
+/** Characters of a complete normalized value. It says nothing about check digits. */
+export const CEP_PATTERN = /^\d{8}$/
+
 /** When false, maskInput drops letters while the user types. */
 export const CEP_ALPHANUMERIC = false
 
@@ -36,5 +39,5 @@ export type CEPType = (typeof CEP_TYPES)[keyof typeof CEP_TYPES]
  * validateCEP('01310100') // 'numeric'
  */
 export function validateCEP(value: string): CEPType {
-  return /^\d{8}$/.test(value) && value !== '00000000' ? CEP_TYPES.NUMERIC : CEP_TYPES.INVALID
+  return CEP_PATTERN.test(value) && value !== '00000000' ? CEP_TYPES.NUMERIC : CEP_TYPES.INVALID
 }

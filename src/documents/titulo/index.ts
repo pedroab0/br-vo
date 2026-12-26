@@ -3,7 +3,7 @@
  * @module br-vo/titulo
  */
 import { defineDocument, type DocumentVO, type ValidDocumentVO } from '../../core'
-import { TITULO_ALPHANUMERIC, TITULO_LENGTH, TITULO_MASK, TITULO_MESSAGE, TITULO_MIN_LENGTH, validateTITULO, type TITULOType } from './rules'
+import { TITULO_ALPHANUMERIC, TITULO_LENGTH, TITULO_MASK, TITULO_MESSAGE, TITULO_MIN_LENGTH, TITULO_PATTERN, validateTITULO, type TITULOType } from './rules'
 
 export { TITULO_TYPES, type TITULOType } from './rules'
 
@@ -13,6 +13,7 @@ export const TITULO = /* @__PURE__ */ defineDocument({
   length: TITULO_LENGTH,
   minLength: TITULO_MIN_LENGTH,
   mask: TITULO_MASK,
+  pattern: TITULO_PATTERN,
   alphanumeric: TITULO_ALPHANUMERIC,
   validate: validateTITULO,
 })

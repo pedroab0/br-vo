@@ -15,6 +15,9 @@ export const PIS_MIN_LENGTH = PIS_LENGTH
 /** Display mask: '#' is one character, anything else is a literal. */
 export const PIS_MASK = '###.#####.##-#'
 
+/** Characters of a complete normalized value. It says nothing about check digits. */
+export const PIS_PATTERN = /^\d{11}$/
+
 /** When false, maskInput drops letters while the user types. */
 export const PIS_ALPHANUMERIC = false
 
@@ -42,7 +45,7 @@ const WEIGHTS = [3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
  * validatePIS('12056412545') // 'numeric'
  */
 export function validatePIS(value: string): PISType {
-  if (!/^\d{11}$/.test(value) || /^(\d)\1+$/.test(value)) return PIS_TYPES.INVALID
+  if (!PIS_PATTERN.test(value) || /^(\d)\1+$/.test(value)) return PIS_TYPES.INVALID
 
   const digits = Array.from(value, Number)
   const rest = WEIGHTS.reduce((acc, weight, i) => acc + (digits[i] ?? 0) * weight, 0) % 11

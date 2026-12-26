@@ -19,6 +19,9 @@ export const PLACA_MIN_LENGTH = PLACA_LENGTH
  */
 export const PLACA_MASK = (value: string): string => (/^[A-Z]{3}\d{2}/.test(value) ? '###-####' : '#######')
 
+/** Characters of a complete normalized value. It says nothing about check digits. */
+export const PLACA_PATTERN = /^[A-Z]{3}\d[A-Z0-9]\d{2}$/
+
 /** When true, maskInput keeps letters while the user types. */
 export const PLACA_ALPHANUMERIC = true
 

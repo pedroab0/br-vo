@@ -3,7 +3,7 @@
  * @module br-vo/placa
  */
 import { defineDocument, type DocumentVO, type ValidDocumentVO } from '../../core'
-import { PLACA_ALPHANUMERIC, PLACA_LENGTH, PLACA_MASK, PLACA_MESSAGE, PLACA_MIN_LENGTH, validatePLACA, type PLACAType } from './rules'
+import { PLACA_ALPHANUMERIC, PLACA_LENGTH, PLACA_MASK, PLACA_MESSAGE, PLACA_MIN_LENGTH, PLACA_PATTERN, validatePLACA, type PLACAType } from './rules'
 
 export { PLACA_TYPES, type PLACAType } from './rules'
 
@@ -13,6 +13,7 @@ export const PLACA = /* @__PURE__ */ defineDocument({
   length: PLACA_LENGTH,
   minLength: PLACA_MIN_LENGTH,
   mask: PLACA_MASK,
+  pattern: PLACA_PATTERN,
   alphanumeric: PLACA_ALPHANUMERIC,
   validate: validatePLACA,
 })

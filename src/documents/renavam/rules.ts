@@ -15,6 +15,9 @@ export const RENAVAM_MIN_LENGTH = 9
 /** Display mask: '#' is one character. RENAVAM has no separators. */
 export const RENAVAM_MASK = '###########'
 
+/** Characters of a complete normalized value. It says nothing about check digits. */
+export const RENAVAM_PATTERN = /^\d{11}$/
+
 /** When false, maskInput drops letters while the user types. */
 export const RENAVAM_ALPHANUMERIC = false
 
@@ -42,7 +45,7 @@ const WEIGHTS = [3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
  * validateRENAVAM('63977168580') // 'numeric'
  */
 export function validateRENAVAM(value: string): RENAVAMType {
-  if (!/^\d{11}$/.test(value) || /^(\d)\1+$/.test(value)) return RENAVAM_TYPES.INVALID
+  if (!RENAVAM_PATTERN.test(value) || /^(\d)\1+$/.test(value)) return RENAVAM_TYPES.INVALID
 
   const digits = Array.from(value, Number)
   const sum = WEIGHTS.reduce((acc, weight, i) => acc + (digits[i] ?? 0) * weight, 0)

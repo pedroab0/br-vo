@@ -125,6 +125,17 @@ describe('namespace', () => {
     expect(CPF.format('5299822472599')).toBe('529.982.247-25')
     expect(CPF.format('5299')).toBe('5299')
     expect(CPF.format('')).toBe('')
+    expect(CPF.format('   ')).toBe('')
+  })
+
+  it('format() returns what does not have the characters of the document as it came', () => {
+    const cases: [{ format(v: string): string }, string][] = [
+      [CPF, 'ABCDEFGHIJK'], [CPF, 'a12345678901'], [CPF, 'CPF 12345678901'], [CPF, '5299822472é'],
+      [CNPJ, '12ABC34501DEXY'], [PLACA, '1234567'], [PLACA, 'ABC12D3'],
+    ]
+    for (const [doc, input] of cases) expect(doc.format(input)).toBe(input)
+    expect(CPF.format(123 as any)).toBe('123')
+    expect(CPF.format(null as any)).toBe('')
   })
 
   it('isFormatted() checks the mask only', () => {
@@ -136,6 +147,10 @@ describe('namespace', () => {
     expect(CPF.isFormatted('ABC.DEF.GHI-JK')).toBe(false)
     expect(CNPJ.isFormatted('12.abc.345/01de-35')).toBe(true)
     expect(PLACA.isFormatted('abc-1234')).toBe(true)
+    expect(PLACA.isFormatted('BRA2E19')).toBe(true)
+    for (const input of ['1234567', 'AAAAAAA', 'ABC-12D3', 'ABC-12AB', 'BRA-2E19']) expect([input, PLACA.isFormatted(input)]).toEqual([input, false])
+    expect(CNPJ.isFormatted('12.ABC.345/01DE-XY')).toBe(false)
+    expect(RENAVAM.isFormatted(63977168580 as any)).toBe(false)
   })
 
   it('takes linear time on long hostile input', () => {
@@ -148,6 +163,14 @@ describe('namespace', () => {
     expect(CPF.normalize('  529.982.247-25 ')).toBe('52998224725')
     expect(normalize('12.abc.345/01de-35')).toBe('12ABC34501DE35')
     expect(normalize('')).toBe('')
+    expect(normalize('529.982.247–25\u00a0')).toBe('52998224725') // dash and space pasted from a text editor
+  })
+
+  it('normalize() keeps accented letters and other digits, so they make the value invalid like any letter', () => {
+    expect(normalize('ç-ã')).toBe('çã')
+    for (const extra of ['a', 'é', 'e\u0301', 'ß', 'я', '１', '½']) expect([extra, CPF.isValid(`52998224725${extra}`)]).toEqual([extra, false])
+    expect(PLACA.isValid('ßC1234')).toBe(false) // 'ß' must not become 'SS'
+    expect(CNPJ.maskInput('12.aé')).toBe('12.A')
   })
 })
 
@@ -158,11 +181,32 @@ describe('defineDocument', () => {
       message: 'inválido',
       length: 2,
       mask: '#-#',
+      pattern: /^\d{2}$/,
       validate: (v) => (v === '42' ? 'answer' : 'invalid'),
     })
     expect(TWO.create('4-2').getFormatted()).toBe('4-2')
     expect(TWO.create('42').getType()).toBe('answer')
     expect(TWO.isValid('43')).toBe(false)
+  })
+
+  it('only validates values that match the pattern', () => {
+    const TAG = defineDocument({ kind: 'tag', message: 'inválido', length: 3, mask: '(###)', pattern: /^[A-Z]\d{2}$/, alphanumeric: true, validate: () => 'tag' })
+    expect(TAG.isValid('a12')).toBe(true)
+    expect(TAG.isValid('123')).toBe(false)
+    expect(TAG.create('A123').isValid()).toBe(false)
+  })
+
+  it('writes the literals at the end of the mask in complete values, not while typing', () => {
+    const TAG = defineDocument({ kind: 'tag', message: 'inválido', length: 3, mask: '(###)', pattern: /^\d{3}$/, validate: () => 'tag' })
+    expect(TAG.format('123')).toBe('(123)')
+    expect(TAG.create('123').getFormatted()).toBe('(123)')
+    expect(TAG.isFormatted('(123)')).toBe(true)
+    expect(TAG.maskInput('123')).toBe('(123') // with the ')', backspace would never delete the 3
+  })
+
+  it('never completes an empty value', () => {
+    const TAG = defineDocument({ kind: 'tag', message: 'inválido', length: 3, minLength: 0, mask: '###', pattern: /^\d{3}$/, validate: () => 'tag' })
+    expect([TAG.isValid(''), TAG.create('').isEmpty(), TAG.isValid('1')]).toEqual([false, true, true])
   })
 
   it('applyMask() writes literals only between characters', () => {

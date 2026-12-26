@@ -61,7 +61,7 @@ function inputs(name: string, length: number): string[] {
     random(n, chars.slice(0, 10)),
     random(n, chars),
   ])
-  return ['', '   ', '-./', ...valid.flatMap(([raw, formatted]) => [raw, formatted, formatted.toLowerCase()]), ...invalid, ...generated]
+  return ['', '   ', '-./', 'é', 'ç-ã', `${valid[0]![0]}é`, '１２３', 'ß'.repeat(length), ...valid.flatMap(([raw, formatted]) => [raw, formatted, formatted.toLowerCase()]), ...invalid, ...generated]
 }
 
 const snapshot = (vo: VO) => ({
@@ -132,8 +132,9 @@ describe.each(DOCUMENTS as string[])('generated %s', (doc) => {
       expect(snapshot(ours.fromUnknown(input))).toEqual(snapshot(ours.empty()))
       expect(snapshot(theirs.fromUnknown(input))).toEqual(snapshot(theirs.empty()))
     }
-    for (const input of [Number(vo.value), null, {}] as unknown as string[]) {
-      expect(ours.isFormatted(input)).toBe(theirs.isFormatted(input))
+    for (const input of [Number(vo.value), null, undefined, {}] as unknown as string[]) {
+      expect([ours.isFormatted(input), theirs.isFormatted(input)]).toEqual([false, false])
+      expect(ours.format(input)).toBe(theirs.format(input))
     }
     expect(vo.equals(ours.create(raw))).toBe(true)
     expect(vo.equals(ours.empty())).toBe(false)

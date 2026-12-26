@@ -15,6 +15,9 @@ export const CNH_MIN_LENGTH = CNH_LENGTH
 /** Display mask: '#' is one character. The CNH has no separators. */
 export const CNH_MASK = '###########'
 
+/** Characters of a complete normalized value. It says nothing about check digits. */
+export const CNH_PATTERN = /^\d{11}$/
+
 /** When false, maskInput drops letters while the user types. */
 export const CNH_ALPHANUMERIC = false
 
@@ -42,7 +45,7 @@ export type CNHType = (typeof CNH_TYPES)[keyof typeof CNH_TYPES]
  * validateCNH('02650306461') // 'numeric'
  */
 export function validateCNH(value: string): CNHType {
-  if (!/^\d{11}$/.test(value) || /^(\d)\1+$/.test(value)) return CNH_TYPES.INVALID
+  if (!CNH_PATTERN.test(value) || /^(\d)\1+$/.test(value)) return CNH_TYPES.INVALID
 
   const digits = Array.from(value, Number)
   const sum = (weight: (i: number) => number) =>

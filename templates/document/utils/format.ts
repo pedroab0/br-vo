@@ -4,24 +4,24 @@
  * @module domain/documents/__doc__/utils/format
  */
 
-import { __DOC___LENGTH } from '../rules'
+import { __DOC___LENGTH, __DOC___PATTERN } from '../rules'
 import { applyMask } from './applyMask'
 import { completeZeros } from './completeZeros'
 import { normalize } from './normalize'
 
 /**
- * Applies the __DOC__ mask to a complete value (it does not validate).
+ * Applies the __DOC__ mask to a complete value (it does not check the digits).
  *
- * Shorter input is returned unchanged; longer input is truncated.
+ * Input that is incomplete, or has characters a __DOC__ does not have, is returned
+ * unchanged; longer input is truncated.
  *
  * @example
  * format(rawValue) // masked value
  */
 export function format(input: string): string {
-  if (!input) return ''
+  const text = String(input ?? '')
+  const normalized = completeZeros(normalize(text)).slice(0, __DOC___LENGTH)
+  if (__DOC___PATTERN.test(normalized)) return applyMask(normalized)
 
-  const normalized = completeZeros(normalize(input))
-  if (normalized.length < __DOC___LENGTH) return input
-
-  return applyMask(normalized.slice(0, __DOC___LENGTH))
+  return text.trim() && text
 }

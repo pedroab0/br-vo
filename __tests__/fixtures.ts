@@ -15,7 +15,7 @@ export const CASES: Record<string, Case> = {
       ['11144477735', '111.444.777-35', 'numeric'],
       ['93851434099', '938.514.340-99', 'numeric'], // remainder 2 in both DVs
     ],
-    invalid: ['529.982.247-24', '11111111111', '1234567890', '123456789012', '5299822472A'],
+    invalid: ['529.982.247-24', '11111111111', '1234567890', '123456789012', '5299822472A', '52998224725é', '529982247２５'],
   },
   CNPJ: {
     valid: [
@@ -61,7 +61,7 @@ export const CASES: Record<string, Case> = {
       ['326748830116', '3267 4883 0116', 'numeric'], // SP: remainder 0 becomes 1
       ['001801570213', '0018 0157 0213', 'numeric'], // MG: remainder 0 becomes 1
       ['1801570213', '0018 0157 0213', 'numeric'], // the same, printed without leading zeros
-      ['10191', '0000 0001 0191', 'numeric'], // shortest accepted: 5 digits
+      ['10191', '0000 0001 0191', 'numeric'], // shortest accepted: 5 digits, sequence 1
       ['120083760604', '1200 8376 0604', 'numeric'], // other UF: remainder 0 stays 0
       ['233204132801', '2332 0413 2801', 'numeric'], // UF 28, remainder 10
       ['338319731953', '3383 1973 1953', 'numeric'],
@@ -82,7 +82,11 @@ export const CASES: Record<string, Case> = {
     invalid: ['898001000010004', '000000000000000', '312345678901234', '89800100001000'],
   },
   CEP: {
-    valid: [['01310-100', '01310-100', 'numeric']],
+    valid: [
+      ['01310-100', '01310-100', 'numeric'],
+      ['01000-000', '01000-000', 'numeric'], // first one of the first region
+      ['44444-444', '44444-444', 'numeric'], // exists, in Santo Antônio de Jesus (BA)
+    ],
     invalid: ['00000-000', '0131010', 'ABCDE123'],
   },
   PLACA: {
@@ -90,7 +94,7 @@ export const CASES: Record<string, Case> = {
       ['abc-1234', 'ABC-1234', 'old'],
       ['BRA2E19', 'BRA2E19', 'mercosul'],
     ],
-    invalid: ['AB12345', 'ABC12D3', 'ABCD123', 'ABC123'],
+    invalid: ['AB12345', 'ABC12D3', 'ABCD123', 'ABC123', 'ABC1234ç', 'ßC1234'],
   },
 }
 

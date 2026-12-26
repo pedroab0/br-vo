@@ -15,6 +15,9 @@ export const CPF_MIN_LENGTH = CPF_LENGTH
 /** Display mask: '#' is one character, anything else is a literal. */
 export const CPF_MASK = '###.###.###-##'
 
+/** Characters of a complete normalized value. It says nothing about check digits. */
+export const CPF_PATTERN = /^\d{11}$/
+
 /** When false, maskInput drops letters while the user types. */
 export const CPF_ALPHANUMERIC = false
 
@@ -42,7 +45,7 @@ export type CPFType = (typeof CPF_TYPES)[keyof typeof CPF_TYPES]
  * validateCPF('52998224724') // 'invalid'
  */
 export function validateCPF(value: string): CPFType {
-  if (!/^\d{11}$/.test(value) || /^(\d)\1+$/.test(value)) return CPF_TYPES.INVALID
+  if (!CPF_PATTERN.test(value) || /^(\d)\1+$/.test(value)) return CPF_TYPES.INVALID
 
   const digits = Array.from(value, Number)
   const checkDigit = (count: number) => {

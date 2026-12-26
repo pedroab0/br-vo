@@ -15,6 +15,9 @@ export const TITULO_MIN_LENGTH = 5
 /** Display mask: '#' is one character, anything else is a literal. */
 export const TITULO_MASK = '#### #### ####'
 
+/** Characters of a complete normalized value. It says nothing about check digits. */
+export const TITULO_PATTERN = /^\d{12}$/
+
 /** When false, maskInput drops letters while the user types. */
 export const TITULO_ALPHANUMERIC = false
 
@@ -47,7 +50,7 @@ export type TITULOType = (typeof TITULO_TYPES)[keyof typeof TITULO_TYPES]
  * validateTITULO('102385010671') // 'numeric'
  */
 export function validateTITULO(value: string): TITULOType {
-  if (!/^\d{12}$/.test(value) || /^(\d)\1+$/.test(value)) return TITULO_TYPES.INVALID
+  if (!TITULO_PATTERN.test(value) || /^(\d)\1+$/.test(value)) return TITULO_TYPES.INVALID
 
   const digits = Array.from(value, Number)
   const uf = Number(value.slice(8, 10))
