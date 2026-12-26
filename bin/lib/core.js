@@ -81,6 +81,8 @@ function plan(documents, addons, targetDir, t) {
 /** Writes a file; false when a new one is already there (created after the plan, or a broken link). */
 function write({ dest, content, status }) {
   fs.mkdirSync(path.dirname(dest), { recursive: true })
+  // Windows creates the target of a broken link even with the "wx" flag.
+  if (status === 'new' && fs.lstatSync(dest, { throwIfNoEntry: false })) return false
   try {
     fs.writeFileSync(dest, content, { flag: status === 'new' ? 'wx' : 'w' })
     return true
