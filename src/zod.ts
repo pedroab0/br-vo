@@ -1,6 +1,6 @@
 /**
  * @fileoverview Zod schema that validates a raw string and transforms it into
- * the document's Value Object. Works with zod 3.23+ and 4.
+ * the document's Value Object. Works with zod 3.23.8+ and 4.
  * @module br-vo/zod
  */
 import { z } from 'zod'
@@ -16,6 +16,8 @@ type Output<K extends string, T extends string, Required extends boolean> = Requ
 type SchemaOptions<Required extends boolean> = {
   /** Error message when invalid. Default: the document's, e.g. 'CPF inválido'. */
   message?: string
+  /** Error message when a required field is blank. Default: 'Campo obrigatório'. */
+  requiredMessage?: string
   /** When false, blank input ('', spaces, an unfilled mask, null, undefined) becomes `doc.empty()` instead of failing. */
   required?: Required
 }
@@ -33,13 +35,13 @@ type SchemaOptions<Required extends boolean> = {
  */
 export function transformSchema<K extends string, T extends string, Required extends boolean = true>(
   doc: DocumentNamespace<K, T>,
-  { message = doc.message, required }: SchemaOptions<Required> = {}
+  { message = doc.message, requiredMessage = 'Campo obrigatório', required }: SchemaOptions<Required> = {}
 ): z.ZodType<Output<K, T, Required>> {
   const schema = z
-    .preprocess((input) => schemaInput(input, doc.kind), z.string())
+    .preprocess((input) => schemaInput(input, doc.kind), z.string({ message }))
     .superRefine((raw, ctx) => {
       const blank = doc.normalize(raw) === ''
-      if (blank && required !== false) ctx.addIssue({ code: 'custom', message: 'Campo obrigatório' })
+      if (blank && required !== false) ctx.addIssue({ code: 'custom', message: requiredMessage })
       if (!blank && !doc.isValid(raw)) ctx.addIssue({ code: 'custom', message })
     })
     .transform((raw) => doc.create(raw) as Output<K, T, Required>)

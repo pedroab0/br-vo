@@ -28,6 +28,15 @@ describe('transformSchema (required)', () => {
     }
   })
 
+  it('uses a custom message for a blank field, apart from the one for an invalid value', () => {
+    const custom = cpfTransformSchema({ message: 'Invalid CPF', requiredMessage: 'Required' })
+    expect(['', '   ', null, '123', 123].map((input) => issue(custom.safeParse(input)))).toEqual(['Required', 'Required', 'Required', 'Invalid CPF', 'Invalid CPF'])
+  })
+
+  it('uses the document message for what is not a string', () => {
+    for (const input of [123, {}, [], CNPJ.empty()]) expect(schema.safeParse(input).error?.issues.map((i) => i.message)).toEqual(['CPF inválido'])
+  })
+
   it('outputs ValidCPF, unless the field is optional', () => {
     const valid: ValidCPF = cpfTransformSchema().parse('52998224725')
     const alsoValid: ValidCPF = cpfTransformSchema({ message: 'Confira' }).parse('52998224725')
