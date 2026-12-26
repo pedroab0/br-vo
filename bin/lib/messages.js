@@ -17,14 +17,15 @@ all: every document + zod
 
 Options:
   --dir <path>   Destination (default: {dir})
-  --force        Overwrite files that differ from the package (asks to confirm in a terminal)
-  --yes, -y      Skip the confirmation (required by "update" outside a terminal, e.g. CI,
-                 when files differ)
+  --force        Overwrite files that differ from the package, and a customized index.ts
+                 (asks to confirm in a terminal)
+  --yes, -y      Skip the confirmation. Outside a terminal (e.g. CI), "update" needs it, or
+                 --force, when files differ
   --dry-run      Show what would happen without touching the disk
   --diff         Like --dry-run, plus a diff of each file that differs
   --check        With "status": exit with code 1 when files diverge or nothing is installed
   --quiet, -q    Only print errors and questions
-  --lang <en|pt> Output language (default: from LANG)
+  --lang <en|pt> Output language (default: from BR_VO_LANG or LANG)
   --help, -h     Show this help
   --version, -v  Show the version
 `,
@@ -84,7 +85,7 @@ Options:
     version: 'br-vo {version}',
     'err.unknownModule': 'Unknown module "{name}". Run "npx br-vo list".',
     'err.unknownOption': 'Unknown option: {name}',
-    'err.confirmRequired': 'Nothing was written: {count} file(s) differ from the package. Review them with "npx br-vo update --diff", or pass --yes to overwrite.',
+    'err.confirmRequired': 'Nothing was written: {count} file(s) differ from the package. Review them with "npx br-vo update --diff", or pass --yes or --force to overwrite.',
     'err.dirRequired': '--dir requires a path',
     'err.langRequired': '--lang requires "en" or "pt"',
     'err.unknownCommand': 'Unknown command: {name}',
@@ -105,14 +106,15 @@ all: todos os documentos + zod
 
 Opções:
   --dir <caminho> Destino (padrão: {dir})
-  --force        Sobrescreve arquivos diferentes do pacote (pede confirmação no terminal)
-  --yes, -y      Pula a confirmação (exigido pelo "update" fora de um terminal, ex.: CI,
-                 quando há arquivos diferentes)
+  --force        Sobrescreve arquivos diferentes do pacote, e um index.ts personalizado
+                 (pede confirmação no terminal)
+  --yes, -y      Pula a confirmação. Fora de um terminal (ex.: CI), o "update" precisa dele, ou
+                 de --force, quando há arquivos diferentes
   --dry-run      Mostra o que aconteceria sem alterar o disco
   --diff         Como --dry-run, e mostra o diff de cada arquivo diferente
   --check        Com "status": sai com código 1 se houver divergência ou nada instalado
   --quiet, -q    Imprime apenas erros e perguntas
-  --lang <en|pt> Idioma da saída (padrão: conforme LANG)
+  --lang <en|pt> Idioma da saída (padrão: conforme BR_VO_LANG ou LANG)
   --help, -h     Mostra esta ajuda
   --version, -v  Mostra a versão
 `,
@@ -172,7 +174,7 @@ Opções:
     version: 'br-vo {version}',
     'err.unknownModule': 'Módulo desconhecido "{name}". Execute "npx br-vo list".',
     'err.unknownOption': 'Opção desconhecida: {name}',
-    'err.confirmRequired': 'Nada foi gravado: {count} arquivo(s) diferem do pacote. Revise com "npx br-vo update --diff", ou use --yes para sobrescrever.',
+    'err.confirmRequired': 'Nada foi gravado: {count} arquivo(s) diferem do pacote. Revise com "npx br-vo update --diff", ou use --yes ou --force para sobrescrever.',
     'err.dirRequired': '--dir exige um caminho',
     'err.langRequired': '--lang exige "en" ou "pt"',
     'err.unknownCommand': 'Comando desconhecido: {name}',

@@ -5,7 +5,7 @@
  * closures instead of classes. Document rules live in ./rules.
  *
  * @example
- * import { __DOC__ } from "@/domain/documents/__doc__"
+ * import { __DOC__ } from "./__doc__" // or the alias of your project
  *
  * const __doc__ = __DOC__.create(rawInput)
  * if (__doc__.isValid()) console.log(__doc__.getFormatted())

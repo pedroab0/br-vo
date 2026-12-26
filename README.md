@@ -28,8 +28,8 @@ Requires Node.js 18+.
 | Customizing | No (wrap it) | Yes; the CLI never overwrites your edits without asking, unless you pass `--force` or `--yes` |
 
 ```ts
-import { CPF, CNPJ } from 'br-vo'
-import { cpfTransformSchema, transformSchema } from 'br-vo/zod' // needs zod 3.23+ or 4
+import { CPF, CNPJ, PLACA, RENAVAM } from 'br-vo'
+import { cpfTransformSchema, transformSchema } from 'br-vo/zod' // needs zod 3.23.8+ or 4
 ```
 
 `zod` is an optional peer dependency.
@@ -48,7 +48,7 @@ cpf.getType()        // 'numeric' ('invalid' when invalid)
 cpf.equals(CPF.create('52998224725')) // true
 JSON.stringify(cpf)  // '"52998224725"'
 
-CPF.fromUnknown(localStorage.getItem('cpf')) // strings, whole numbers or an existing VO; anything else is empty
+CPF.fromUnknown(localStorage.getItem('cpf')) // strings, non-negative whole numbers or a CPF; anything else, such as another document, is empty
 CPF.empty()          // empty, invalid VO for default form values
 CPF.is(value)        // type guard; a CNPJ is never a CPF
 
@@ -71,7 +71,7 @@ Old RENAVAMs (9 digits) and títulos printed without leading zeros are completed
 
 ### Invalid and empty documents
 
-`create()` never throws: invalid input gives a document with `isValid() === false`, so forms can keep what was typed. Where only a valid document makes sense, ask for the `Valid<DOC>` type, which TypeScript grants after `isValid()`:
+`create()` never throws: invalid input gives a document with `isValid() === false`, so a form can hold a value that is not complete yet. Where only a valid document makes sense, ask for the `Valid<DOC>` type, which TypeScript grants after you check `isValid()` or `valid`:
 
 ```ts
 import { CPF, type ValidCPF } from 'br-vo'
@@ -85,9 +85,13 @@ if (cpf.isValid()) issueInvoice(cpf) // ok
 
 `equals()` compares values only, so two empty documents are equal. Check `isValid()` first when looking for duplicates, and store an empty document as `null`: it serializes to `''`, which collides in a unique column.
 
+### Large batches
+
+Each document is an object with its own methods, about 750 bytes. That is nothing in a form or an API, but to keep hundreds of thousands of them in memory, keep the text instead: check it with `CPF.isValid(text)` and store `CPF.normalize(text)`.
+
 ### Security
 
-- `CPF.isValid(raw)` ignores symbols, so `raw` may still carry other text: `CPF.isValid("529.982.247-25'--")` is `true`. Store and query with `getValue()` or `normalize()`, never with the raw input. `format()` returns an incomplete input as it came.
+- `CPF.isValid(raw)` ignores symbols, so `raw` may still carry other text: `CPF.isValid("529.982.247-25'--")` is `true`. Store and query with `getValue()` or `normalize()`, never with the raw input. `format()` does not validate, and returns an input it cannot mask as it came, with whatever text is in it.
 - `ValidCPF` is checked by TypeScript only. Where data enters your system, use a schema, or `fromUnknown()` and `isValid()`.
 - `JSON.stringify()` and `console.log()` show the whole number, which is personal data (LGPD). Mask it before logging.
 
@@ -96,9 +100,12 @@ Report a vulnerability as described in [SECURITY.md](SECURITY.md).
 ### Zod
 
 ```ts
+import { z } from 'zod'
+import { cnpjTransformSchema, cnsTransformSchema } from 'br-vo/zod'
+
 const schema = z.object({
   cpf: cpfTransformSchema(),                    // required, message 'CPF inválido'
-  cnpj: cnpjTransformSchema({ message: 'Confira o CNPJ' }),
+  cnpj: cnpjTransformSchema({ message: 'Confira o CNPJ', requiredMessage: 'Informe o CNPJ' }),
   cns: cnsTransformSchema({ required: false }), // blank -> CNS.empty()
   doc: transformSchema(CPF),                    // generic form, works with any document
 })
@@ -106,7 +113,7 @@ const schema = z.object({
 schema.parse(form).cpf.getFormatted()
 ```
 
-A required schema outputs the `Valid<DOC>` type. Blank means `''`, `null`, `undefined`, spaces or an unfilled mask (`___.___.___-__`).
+A required schema outputs the `Valid<DOC>` type. When the field is blank its message is `requiredMessage`, `'Campo obrigatório'` by default; `message` is for everything else. Blank means `''`, `null`, `undefined`, spaces or an unfilled mask (`___.___.___-__`).
 
 Schemas accept a string or an existing Value Object of the same document (e.g. `CPF.empty()` as a form default). Numbers are rejected, because they lose leading zeros.
 
@@ -124,7 +131,8 @@ export const PROTOCOLO = defineDocument({
   message: 'Protocolo inválido',
   length: 10,
   mask: '####/######',
-  validate: (value) => (/^\d{10}$/.test(value) ? 'numeric' : 'invalid'),
+  pattern: /^\d{10}$/,                                                   // characters of a complete value, without the mask
+  validate: (value) => (value.startsWith('0') ? 'invalid' : 'numeric'), // only called when the pattern matches
 })
 ```
 
@@ -145,7 +153,7 @@ src/domain/documents/
   index.ts                 generated barrel
   cpf/
     rules.ts               the only CPF-specific file: length, mask, types, check digit
-    types.ts               CPFValueObject and ValidCPF types, CPF_BRAND
+    types.ts               CPF (exported as CPFValueObject) and ValidCPF types
     index.ts               CPF namespace
     schemas.ts             cpfTransformSchema (with the zod add-on)
     AGENTS.md              usage guide for AI agents (with the docs add-on)
@@ -154,11 +162,15 @@ src/domain/documents/
     utils/                 format, isFormatted, maskInput, normalize, applyMask, completeZeros
 ```
 
+The package and the generated code recognize each other's documents: a `CPF` from one is accepted by the other, so you can move from one to the other in steps.
+
 The generated imports have no file extension. They work with bundlers (Vite, Next.js, ...) and CommonJS, but not with `moduleResolution: nodenext` in an ESM project (`"type": "module"`); use the npm package there.
 
-`update` lists the files that differ from the package, because you edited them or because the package changed, and asks before overwriting them. `update --diff` shows the differences without writing. Outside a terminal (CI, pipes) it stops with exit code 1 instead, unless you pass `--yes`.
+`update` lists the files that differ from the package, because you edited them or because the package changed, and asks before overwriting them. `update --diff` shows the differences without writing. Outside a terminal (CI, pipes) it stops with exit code 1 instead, unless you pass `--yes` or `--force`. `--force` also regenerates an `index.ts` you customized, which `update` otherwise keeps.
 
-Every document folder has the same structure; only `rules.ts` changes. The npm package builds the same documents from the same `rules.ts` files with `defineDocument`, and a test checks that both behave the same for every input.
+The CLI does not read or write a file that is a link, or that is inside a linked document folder, because it may lead out of the project. The destination folder itself may be a link.
+
+Every document folder has the same structure; only `rules.ts` changes. The npm package builds the same documents from the same `rules.ts` files with `defineDocument`, and a test compares both with fixed and random inputs.
 
 | Module | What it adds |
 |---|---|
@@ -166,7 +178,7 @@ Every document folder has the same structure; only `rules.ts` changes. The npm p
 | `zod` | `schemas.ts` in every installed document (needs `zod`) |
 | `docs` (optional) | `AGENTS.md` in every installed document |
 
-`all` installs every document plus `zod`. Add-ons apply to documents added later too.
+`all` installs every document plus `zod`. Add-ons apply to documents added later too. To remove `zod`, delete the `schemas.ts` files and their lines in `index.ts`.
 
 The generated `index.ts` uses your tsconfig `paths` alias when one covers the folder:
 
@@ -174,7 +186,7 @@ The generated `index.ts` uses your tsconfig `paths` alias when one covers the fo
 import { CPF, cpfTransformSchema } from '@/domain/documents'
 ```
 
-Options: `--dir <path>` (default `src/domain/documents`), `--force`, `--yes`, `--dry-run`, `--diff`, `--check` (with `status`), `--quiet`, `--lang <en|pt>`. `--dir=<path>` and `--lang=<en|pt>` work too.
+Options: `--dir <path>` (default `src/domain/documents`), `--force`, `--yes` (`-y`), `--dry-run`, `--diff`, `--check` (with `status`), `--quiet` (`-q`), `--lang <en|pt>` (default: from `BR_VO_LANG` or the system language), `--help` (`-h`), `--version` (`-v`). `--dir=<path>` and `--lang=<en|pt>` work too.
 
 ## License
 

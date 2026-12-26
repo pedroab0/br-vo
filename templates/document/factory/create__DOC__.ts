@@ -15,7 +15,7 @@ import { create__DOC__Object } from './helpers/create__DOC__Object'
  * Creates a __DOC__ Value Object from raw input, with or without mask.
  *
  * Invalid input still returns a Value Object, with `isValid() === false`
- * and type 'invalid', so forms can keep and show what was typed.
+ * and type 'invalid', so a form can hold a value that is not complete yet.
  *
  * @param input - Raw string (formatted or not)
  * @returns Immutable __DOC__ Value Object
