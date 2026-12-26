@@ -13,8 +13,6 @@ exports[`exports only what is listed in the snapshot 1`] = `
     "CNS_TYPES",
     "CPF",
     "CPF_TYPES",
-    "DOCUMENT_BRAND",
-    "INVALID",
     "PIS",
     "PIS_TYPES",
     "PLACA",
@@ -23,9 +21,7 @@ exports[`exports only what is listed in the snapshot 1`] = `
     "RENAVAM_TYPES",
     "TITULO",
     "TITULO_TYPES",
-    "applyMask",
     "defineDocument",
-    "normalize",
   ],
   "messages": [
     "CPF inválido",

@@ -17,7 +17,7 @@ import { unwrap } from './unwrap'
  */
 export const DOCUMENT_BRAND: unique symbol = Symbol.for('@br-vo/document')
 
-export const INVALID = 'invalid' as const
+const INVALID = 'invalid' as const
 
 /** Immutable Value Object for one document of kind `K` with format types `T`. */
 export interface DocumentVO<K extends string, T extends string> {
@@ -66,7 +66,7 @@ export type DocumentSpec<K extends string, T extends string> = {
 }
 
 /** The namespace returned by defineDocument, e.g. `CPF`. */
-export type Document<K extends string, T extends string> = {
+export type DocumentNamespace<K extends string, T extends string> = {
   readonly kind: K
   readonly message: string
   create(input: string): DocumentVO<K, T>
@@ -100,7 +100,7 @@ export function applyMask(mask: string, chars: string): string {
 
 export function defineDocument<K extends string, T extends string>(
   spec: DocumentSpec<K, T>
-): Document<K, T> {
+): DocumentNamespace<K, T> {
   const maskFor = (value: string) => (typeof spec.mask === 'string' ? spec.mask : spec.mask(value))
   const typeOf = (value: string) => (value.length === spec.length ? spec.validate(value) : INVALID)
 

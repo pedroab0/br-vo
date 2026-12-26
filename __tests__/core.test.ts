@@ -1,7 +1,8 @@
 /**
  * @fileoverview Behavior shared by every document, exercised through CPF/CNPJ.
  */
-import { CNPJ, CPF, DOCUMENT_BRAND, PLACA, RENAVAM, applyMask, defineDocument, normalize, type ValidCPF } from '../src'
+import { CNPJ, CPF, PLACA, RENAVAM, defineDocument, type ValidCPF } from '../src'
+import { DOCUMENT_BRAND, applyMask, normalize } from '../src/core'
 
 describe('Value Object', () => {
   const cpf = CPF.create('529.982.247-25')

@@ -4,7 +4,7 @@
  * @module br-vo/zod
  */
 import { z } from 'zod'
-import type { Document, DocumentVO, ValidDocumentVO } from './core'
+import type { DocumentNamespace, DocumentVO, ValidDocumentVO } from './core'
 import { schemaInput } from './core/unwrap'
 import { CEP, CNH, CNPJ, CNS, CPF, PIS, PLACA, RENAVAM, TITULO } from './index'
 
@@ -28,7 +28,7 @@ type Output<K extends string, T extends string, NotRequired extends boolean> = N
  * schema.parse({ cpf: '529.982.247-25', cnpj: '' }).cpf.getValue() // '52998224725'
  */
 export function transformSchema<K extends string, T extends string, NotRequired extends boolean = false>(
-  doc: Document<K, T>,
+  doc: DocumentNamespace<K, T>,
   message: string = doc.message,
   notRequired?: NotRequired
 ): z.ZodType<Output<K, T, NotRequired>> {
@@ -54,7 +54,7 @@ type SchemaFactory<K extends string, T extends string> = <NotRequired extends bo
   notRequired?: NotRequired
 ) => z.ZodType<Output<K, T, NotRequired>>
 
-function schemaOf<K extends string, T extends string>(doc: Document<K, T>): SchemaFactory<K, T> {
+function schemaOf<K extends string, T extends string>(doc: DocumentNamespace<K, T>): SchemaFactory<K, T> {
   return (message, notRequired) => transformSchema(doc, message, notRequired)
 }
 
