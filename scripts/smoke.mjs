@@ -4,9 +4,10 @@ import { execSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild' // comes with tsup
 
-const root = path.resolve(import.meta.dirname, '..')
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..') // import.meta.dirname needs Node 20
 const cwd = mkdtempSync(path.join(tmpdir(), 'br-vo-smoke-'))
 const run = (cmd, dir = cwd) => execSync(cmd, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] })
 
@@ -36,7 +37,8 @@ try {
   }
   run(`node "${path.join(root, 'node_modules/typescript/bin/tsc')}" --noEmit --strict --target es2022 --module esnext --moduleResolution bundler pkg.ts copy.ts`)
   // A document from the package fits where the generated code asks for one, and the other way around.
-  const swap = docs.map((d) => `export const ${d}s: [Pkg.${d}ValueObject, Copy.${d}ValueObject] = [Copy.${d}.empty(), Pkg.${d}.empty()]`)
+  const swap = docs.map((d) => `export const ${d}s: [Pkg.${d}ValueObject, Copy.${d}ValueObject] = [Copy.${d}.empty(), Pkg.${d}.empty()]
+export const valid${d}s = ${d}s.flatMap((vo): (Pkg.Valid${d} & Copy.Valid${d})[] => (vo.valid ? [vo] : []))`)
   writeFileSync(path.join(cwd, 'swap.ts'), ["import * as Pkg from 'br-vo'", "import * as Copy from './src/domain/documents'", ...swap].join('\n'))
   run(`node "${path.join(root, 'node_modules/typescript/bin/tsc')}" --noEmit --strict --skipLibCheck --target es2022 --module esnext --moduleResolution bundler swap.ts`)
   // The same goes for the CommonJS and ESM types of the package.
