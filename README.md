@@ -18,7 +18,7 @@ RG is not included: each state issues its own and there is no national check-dig
 
 ## Installation
 
-Requires Node.js 18+.
+Requires Node.js 22+.
 
 | | **npm package** | **Copy the source (`npx`)** |
 |---|---|---|

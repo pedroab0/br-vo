@@ -4,10 +4,9 @@ import { execSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild' // comes with tsup
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..') // import.meta.dirname needs Node 20
+const root = path.resolve(import.meta.dirname, '..')
 const cwd = mkdtempSync(path.join(tmpdir(), 'br-vo-smoke-'))
 const run = (cmd, dir = cwd) => execSync(cmd, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] })
 
