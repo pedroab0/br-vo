@@ -85,6 +85,14 @@ if (cpf.isValid()) issueInvoice(cpf) // ok
 
 `equals()` compares values only, so two empty documents are equal. Check `isValid()` first when looking for duplicates, and store an empty document as `null`: it serializes to `''`, which collides in a unique column.
 
+### Security
+
+- `CPF.isValid(raw)` ignores symbols, so `raw` may still carry other text: `CPF.isValid("529.982.247-25'--")` is `true`. Store and query with `getValue()` or `normalize()`, never with the raw input. `format()` returns an incomplete input as it came.
+- `ValidCPF` is checked by TypeScript only. Where data enters your system, use a schema, or `fromUnknown()` and `isValid()`.
+- `JSON.stringify()` and `console.log()` show the whole number, which is personal data (LGPD). Mask it before logging.
+
+Report a vulnerability as described in [SECURITY.md](SECURITY.md).
+
 ### Zod
 
 ```ts
