@@ -183,9 +183,10 @@ const printable = (text) => text.replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, '\uFF
 
 /** Returns t(key, vars) bound to a language; unknown keys return the key. */
 function createTranslator(lang) {
-  const dict = MESSAGES[lang] || MESSAGES.en
+  const own = (object, key) => (Object.hasOwn(object, key) ? object[key] : undefined)
+  const dict = own(MESSAGES, lang) ?? MESSAGES.en
   return (key, vars = {}) =>
-    (dict[key] ?? MESSAGES.en[key] ?? key).replace(/\{(\w+)\}/g, (_, k) => printable(String(vars[k] ?? '')))
+    (own(dict, key) ?? own(MESSAGES.en, key) ?? key).replace(/\{(\w+)\}/g, (_, k) => printable(String(own(vars, k) ?? '')))
 }
 
 module.exports = { MESSAGES, detectLang, createTranslator, printable }

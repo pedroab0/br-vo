@@ -112,6 +112,20 @@ describe('deriveImportPath', () => {
       JSON.stringify({ compilerOptions: { paths: { exact: ['./x'], '@/*': ['./src/*'], '#/*': [] } } })
     )
     expect(core.deriveImportPath(cwd, target)).toBe('./lib/cnpj')
+    expect(core.deriveImportPath(cwd, path.join(cwd, '../shared'))).toBe('../shared')
+    expect(core.deriveImportPath(cwd, cwd)).toBe('.')
+    expect(core.deriveImportPath(cwd, path.join(cwd, '..x'))).toBe('./..x')
+  })
+
+  it('skips malformed aliases and uses the next one', () => {
+    const cwd = makeTmp()
+    const paths = { 'a/*': [123], 'b/*': null, 'c/*': 'src', '@/*': ['./src/*'] }
+    fs.writeFileSync(path.join(cwd, 'tsconfig.json'), JSON.stringify({ compilerOptions: { paths } }))
+    expect(core.deriveImportPath(cwd, path.join(cwd, 'src/x'))).toBe('@/x')
+  })
+
+  it('removes trailing commas, but not the ones inside strings', () => {
+    expect(core.parseJsonc('{"a": ["x,]", "y,}",], /* c */ "b": 1, // d\n}')).toEqual({ a: ['x,]', 'y,}'], b: 1 })
   })
 })
 
@@ -142,5 +156,8 @@ describe('package manager helpers', () => {
     expect(core.isPackageInstalled(cwd2, 'zod')).toBe(true)
     fs.writeFileSync(path.join(cwd, 'package.json'), '{}')
     expect(core.isPackageInstalled(cwd, 'zod')).toBe(false)
+    fs.writeFileSync(path.join(cwd, 'package.json'), '{"dependencies":"invalid","devDependencies":{"zod":"4"}}')
+    expect(core.isPackageInstalled(cwd, 'zod')).toBe(true)
+    expect(core.isPackageInstalled(cwd, 'toString')).toBe(false)
   })
 })

@@ -156,7 +156,7 @@ function parseJsonc(text) {
     // Strings are matched first and kept: "@/*" and "**/*.ts" are not comments.
     // Unterminated ones match up to the end of the text, so each character is read once.
     .replace(/("(?:\\.|[^"\\])*"?)|\/\/.*$|\/\*(?:[\s\S]*?\*\/|[\s\S]*)/gm, (_, string) => string || '')
-    .replace(/,(\s*[}\]])/g, '$1')
+    .replace(/("(?:\\.|[^"\\])*"?)|,(?=\s*[}\]])/g, (_, string) => string || '')
   return JSON.parse(clean)
 }
 
@@ -165,13 +165,15 @@ function parseJsonc(text) {
  * when one covers it, otherwise a path relative to cwd.
  */
 function deriveImportPath(cwd, targetDir) {
-  const fallback = './' + path.relative(cwd, targetDir).split(path.sep).join('/')
+  const relative = path.relative(cwd, targetDir).split(path.sep).join('/') || '.'
+  // Already a path: "../shared", or "D:/shared" when it is on another Windows drive.
+  const fallback = /^\.\.?(\/|$)/.test(relative) || path.isAbsolute(relative) ? relative : `./${relative}`
   try {
     const tsconfig = parseJsonc(fs.readFileSync(path.join(cwd, 'tsconfig.json'), 'utf8'))
     const { baseUrl = '.', paths = {} } = tsconfig.compilerOptions || {}
     for (const [pattern, targets] of Object.entries(paths)) {
-      const target = targets[0]
-      if (!pattern.endsWith('/*') || !target || !target.endsWith('/*')) continue
+      const target = Array.isArray(targets) ? targets[0] : undefined
+      if (!pattern.endsWith('/*') || typeof target !== 'string' || !target.endsWith('/*')) continue
       const base = path.resolve(cwd, baseUrl, target.slice(0, -1))
       if (targetDir === base || targetDir.startsWith(base + path.sep)) {
         const rest = path.relative(base, targetDir).split(path.sep).join('/')
@@ -198,7 +200,7 @@ function isPackageInstalled(cwd, name) {
   if (fs.existsSync(path.join(cwd, 'node_modules', name))) return true
   try {
     const pkg = JSON.parse(fs.readFileSync(path.join(cwd, 'package.json'), 'utf8'))
-    return ['dependencies', 'devDependencies', 'peerDependencies'].some((k) => pkg[k] && name in pkg[k])
+    return ['dependencies', 'devDependencies', 'peerDependencies'].some((k) => Object.hasOwn(Object(pkg[k]), name))
   } catch {
     return false
   }
