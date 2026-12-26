@@ -3,7 +3,7 @@
 All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/).
 
-## [0.1.0] - Unreleased
+## [0.1.0] - 2026-12-26
 
 First release. Requires Node.js 22+.
 
@@ -23,3 +23,5 @@ First release. Requires Node.js 22+.
 ### Known limitations
 - The generated code does not compile in ESM projects with `moduleResolution: nodenext`; use the npm package there.
 - With zod 3, `z.input` of the schemas in `br-vo/zod` is the document type instead of the raw input.
+
+[0.1.0]: https://github.com/pedroab0/br-vo/releases/tag/v0.1.0
